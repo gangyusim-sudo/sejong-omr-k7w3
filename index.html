@@ -518,32 +518,54 @@ const OMR = (() => {
     return c.toDataURL('image/jpeg', 0.8);
   }
 
-  /* 정답 표시와 점수를 얹은 결과 이미지 */
+  /* 채점 이미지: 위에는 점수, 아래에는 답안 부분을 크게 잘라 표시한다
+     맞음 = 초록 동그라미, 틀림 = 번호에 빨간 X + 내 답에 빨간 동그라미 + 정답 칸을 빨갛게 채움 */
+  const CUT = [385, 440, 1085, 1505];   // 답안 영역 (템플릿 좌표 x, y, 폭, 높이)
+  const RED = '#e0121b', GREEN = '#0a9d3f';
   function annotate(sheet, quiz, paper, logoImg) {
-    const c = document.createElement('canvas'); c.width = sheet.width; c.height = sheet.height;
-    const g = c.getContext('2d'); g.drawImage(sheet, 0, 0);
-    const k = sheet.width / TPL.W; g.scale(k, k);
+    const [cx, cy, cw, ch] = CUT, HH = 350, W = 1200, z = W / cw;
+    const c = document.createElement('canvas'); c.width = W; c.height = Math.round((HH + ch) * z);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.imageSmoothingQuality = 'high'; g.scale(z, z);
+    const k = sheet.width / TPL.W;
+    g.drawImage(sheet, cx*k, cy*k, cw*k, ch*k, 0, HH, cw, ch);
     const res = grade(quiz, paper.marks);
-    const ring = (x, y, color, width = 6) => { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.arc(x, y, TPL.R + 4, 0, 7); g.stroke(); };
+
+    const ring = (x, y, color, r, width) => { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); };
+    const cross = (x, y, r, width) => { g.strokeStyle = RED; g.lineWidth = width; g.lineCap = 'round'; g.beginPath(); g.moveTo(x-r, y-r); g.lineTo(x+r, y+r); g.moveTo(x+r, y-r); g.lineTo(x-r, y+r); g.stroke(); };
+    const answer = (x, y, n) => {
+      g.fillStyle = RED; g.beginPath(); g.arc(x, y, TPL.R + 2, 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.font = 'bold 31px Lato,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + 2); g.textBaseline = 'alphabetic';
+    };
+
+    g.save(); g.translate(-cx, HH - cy);
     quiz.key.forEach((it, i) => {
       const r = res.items[i], q = TPL.q[i]; if (!r || !q) return;
-      const m = paper.marks[i] || [];
-      if (r.ok) (m.length ? m : it.ans).forEach(a => ring(q.x[a-1], q.y, '#0a9d4a'));
-      else {
-        m.forEach(a => ring(q.x[a-1], q.y, '#e02424'));
-        it.ans.forEach(a => { g.fillStyle = 'rgba(30,110,255,.42)'; g.beginPath(); g.arc(q.x[a-1], q.y, TPL.R, 0, 7); g.fill(); });
-        g.strokeStyle = '#e02424'; g.lineWidth = 4; g.beginPath();
-        g.moveTo(TPL.labelX[q.col]-44, q.y-18); g.lineTo(TPL.labelX[q.col]+4, q.y+16); g.stroke();
+      const m = paper.marks[i] || [], nx = TPL.labelX[q.col] - (q.n >= 10 ? 17 : 9);
+      if (r.ok) {
+        (m.length ? m : it.ans).forEach(a => ring(q.x[a-1], q.y, GREEN, TPL.R + 3, 6));
+        ring(nx, q.y, GREEN, 24, 4.5);
+      } else {
+        it.ans.forEach(a => answer(q.x[a-1], q.y, a));
+        m.forEach(a => ring(q.x[a-1], q.y, RED, TPL.R + 4, 5));
+        g.globalAlpha = 0.72; cross(nx, q.y, 19, 4.5); g.globalAlpha = 1;
       }
     });
-    if (logoImg) { const [lx, ly, lw, lh] = TPL.logo; g.fillStyle = '#fff'; g.fillRect(lx-5, ly-5, lw+10, lh+14); g.drawImage(logoImg, lx, ly, lw, lh); }
-    g.fillStyle = '#fff'; g.fillRect(130, 1935, 1595, 345);
-    g.strokeStyle = '#c62828'; g.lineWidth = 6; g.strokeRect(250, 1975, 1355, 270);
-    g.fillStyle = '#c62828'; g.textAlign = 'center'; g.font = 'bold 110px "Malgun Gothic",sans-serif';
-    g.fillText(`${res.score}점 / ${res.total}점`, 927, 2100);
-    g.fillStyle = '#111'; g.font = '46px "Malgun Gothic",sans-serif';
-    g.fillText(`${quiz.name}   ${paper.name || '이름 미지정'}${paper.sid ? ' (' + paper.sid + ')' : ''}`, 927, 2175);
-    g.fillText(`맞은 문항 ${res.correct}/${res.count}   채점 ${new Date(paper.ts).toLocaleString('ko-KR')}`, 927, 2228);
+    g.restore();
+
+    /* 머리글: 점수, 학생, 표시 안내, 학원 로고(오른쪽 위) */
+    if (logoImg) g.drawImage(logoImg, cw - 140, 28, 108, 232);
+    g.textAlign = 'left';
+    g.fillStyle = RED; g.font = 'bold 112px "Malgun Gothic",sans-serif'; g.fillText(`${res.score}점 / ${res.total}점`, 40, 130, cw - 220);
+    g.fillStyle = '#111'; g.font = 'bold 46px "Malgun Gothic",sans-serif';
+    g.fillText(`${paper.name || '이름 미지정'}${paper.sid ? ' (' + paper.sid + ')' : ''}   맞음 ${res.correct}/${res.count}`, 44, 200, cw - 220);
+    g.fillStyle = '#555'; g.font = '36px "Malgun Gothic",sans-serif';
+    g.fillText(`${quiz.name} · ${new Date(paper.ts).toLocaleDateString('ko-KR')}`, 44, 254, cw - 220);
+    g.fillStyle = '#111'; g.font = '36px "Malgun Gothic",sans-serif';
+    ring(64, 310, GREEN, 20, 6); g.fillText('맞음', 96, 323);
+    cross(232, 310, 17, 6); g.fillText('틀림', 264, 323);
+    answer(402, 310, 3); g.fillStyle = '#111'; g.textAlign = 'left'; g.font = '36px "Malgun Gothic",sans-serif'; g.fillText('틀린 문항의 정답', 434, 323);
+    g.strokeStyle = '#bbb'; g.lineWidth = 2; g.beginPath(); g.moveTo(30, HH - 6); g.lineTo(cw - 30, HH - 6); g.stroke();
     return c;
   }
 
@@ -959,7 +981,7 @@ async function savePaper(quiz, res) {
   const { data, loc, full } = res;
   const same = papersOf(quiz.id).find(p => p.sid === data.sid && JSON.stringify(p.marks) === JSON.stringify(data.marks));
   if (same) return { paper: same, dup: true };
-  const sheet = OMR.warp(full.canvas, loc);
+  const sheet = OMR.warp(full.canvas, loc, 1500);
   const st = matchStudent(quiz, data.sid);
   const paper = { id: uid(), quizId: quiz.id, sid: data.sid, studentId: st?.id || '', name: st?.name || '', marks: data.marks, faint: data.faint, ts: Date.now(), nameCrop: OMR.crop(sheet, TPL.nameBox) };
   const blob = await new Promise(ok => sheet.toBlob(ok, 'image/jpeg', 0.85));
@@ -1005,12 +1027,12 @@ async function scanView(id, mode) {
   async function showBig(p, dup) {
     paused = true;
     const r = grade(quiz, p.marks), box = $('#big'), flags = flagsOf(quiz, p);
-    const wrong = quiz.key.map((it, i) => r.items[i] && !r.items[i].ok ? `<em class="warn">${i+1}번 ${(p.marks[i] || []).join('') || '-'} → ${it.ans.join('/')}</em>` : '').join(' ');
+    const wrong = quiz.key.map((it, i) => r.items[i] && !r.items[i].ok ? `<em class="warn">${i+1}번 정답 <b>${it.ans.join('/')}</b> (표기 ${(p.marks[i] || []).join(',') || '없음'})</em>` : '').join(' ');
     box.innerHTML = `<div class="bigscore">${r.score}<small>점 / ${r.total}점</small></div>
       <p><b>${esc(p.name) || '이름 미지정'}</b> ${p.sid ? '· 수험번호 ' + esc(p.sid) : ''} · 맞음 ${r.correct}/${r.count}${dup ? ' · 이미 저장된 답안지' : ''}</p>
       ${flags.length ? `<p class="flag">${esc(flags.join(' · '))}</p>` : ''}
       <div class="row center"><button id="next" class="primary">다음 답안지 채점</button><a class="btn" href="#/paper/${p.id}">수정·저장</a><a class="btn" href="#/quiz/${id}/results">결과 목록</a></div>
-      ${wrong ? `<p class="chips">${wrong}</p>` : '<p>모두 맞았습니다</p>'}<img id="bigimg" alt="채점 이미지">`;
+      <img id="bigimg" alt="채점 이미지">${wrong ? `<p class="chips">${wrong}</p>` : '<p>모두 맞았습니다</p>'}`;
     box.hidden = false; box.scrollTop = 0;
     $('#next').onclick = () => { box.hidden = true; paused = false; lastRead = null; video.play().catch(() => {}); };
     const blob = await paperImage(quiz, p), img = $('#bigimg');
