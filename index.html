@@ -560,7 +560,7 @@ function go(h) { if (location.hash === h) route(); else location.hash = h; }
 async function route() {
   if (cleanup) { cleanup(); cleanup = null; }
   const [, page = '', id, tab] = location.hash.split('/');
-  const views = { '': home, quizzes, quiz: quizView, scan: scanView, paper: paperView, students: studentsView, student: studentView, gradebook: gradebookView, sheets: sheetsView, settings: settingsView };
+  const views = { '': home, add: addByLink, quizzes, quiz: quizView, scan: scanView, paper: paperView, students: studentsView, student: studentView, gradebook: gradebookView, sheets: sheetsView, settings: settingsView };
   $('#app').innerHTML = '';
   window.scrollTo(0, 0);
   $$('nav a').forEach(a => a.classList.toggle('on', a.dataset.p === page || (page === 'quiz' && a.dataset.p === 'quizzes')));
@@ -576,6 +576,25 @@ function home() {
     <a class="tile" href="#/sheets"><b>답안지</b><span>45문항 · 25문항 인쇄</span></a>
     <a class="tile" href="#/settings"><b>설정 · 백업</b><span>채점지 ${S.papers.length}장 저장됨</span></a>
   </div>`;
+}
+
+/* ---------- 링크로 퀴즈 추가: 정답은 주소의 # 뒤에만 있어 서버로 전송되지 않는다 ---------- */
+async function addByLink(data) {
+  try {
+    const bytes = Uint8Array.from(atob(data.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const o = JSON.parse(new TextDecoder().decode(bytes));
+    const ans = String(o.a).split('.');
+    if (!/^[\w-]{1,60}$/.test(o.i) || !/^\d{4}-\d{2}-\d{2}$/.test(o.d) || ![25, 45].includes(o.s) || ans.length !== o.s || !ans.every(a => /^[1-5]{0,5}$/.test(a))) throw new Error('형식');
+    const old = byId('quizzes', o.i);
+    if (!old || !gradedCount(old)) {
+      let cls = S.classes.find(c => c.name === o.c);
+      if (!cls && o.c) { cls = { id: uid(), name: String(o.c) }; await put('classes', cls); }
+      const key = ans.map((a, i) => ({ ...blankItem(), ans: [...a].map(Number), pts: +o.p[i] || 2, tags: String(o.t?.[i] || '') }));
+      await put('quizzes', { id: o.i, name: String(o.n), classId: cls?.id || '', date: o.d, sheet: o.s, key });
+      toast('퀴즈를 추가했습니다. 채점을 누르면 됩니다');
+    } else toast('이미 있는 퀴즈입니다');
+    location.replace('#/quiz/' + o.i + '/key');
+  } catch (e) { toast('링크가 잘렸거나 올바르지 않습니다'); location.replace('#/quizzes'); }
 }
 
 /* ---------- 퀴즈 목록 ---------- */
