@@ -1,0 +1,1147 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#b91c1c">
+<title>세종이도 OMR 채점</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<style>:root{--bg:#f5f6f8;--card:#fff;--ink:#1c2230;--mute:#6b7280;--line:#e3e6ec;--brand:#b91c1c;--blue:#1d4ed8;--green:#15803d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:14px;background:#fff;border-bottom:3px solid var(--brand);padding:8px 16px;position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header .brand{font-weight:700;text-decoration:none;color:var(--ink);font-size:17px}
+header nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+header nav a{padding:6px 10px;border-radius:8px;text-decoration:none;color:var(--mute)}
+header nav a.on{background:#fee2e2;color:var(--brand);font-weight:700}
+header img{height:44px}
+main{max-width:1080px;margin:0 auto;padding:16px 16px 80px}
+h2{margin:0;font-size:21px} h3{margin:18px 0 8px;font-size:16px}
+a{color:var(--blue)}
+button,.btn{font:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:7px 13px;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{border-color:#b9bfcc}
+.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.danger{color:var(--brand)}
+.scanbtn{background:var(--brand);border-color:var(--brand);color:#fff;font-size:19px;font-weight:700;padding:10px 34px}
+input,select{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;max-width:100%}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute)}
+label.chk{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:15px}
+label.btn{font-size:15px;color:var(--ink);display:inline-block}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.row.end{justify-content:flex-end}.grow{flex:1}
+.head{margin-top:0}.back{text-decoration:none;font-size:15px}
+.sub,.hint{color:var(--mute);font-size:13px;margin:4px 0 10px}
+.empty{color:var(--mute);text-align:center;padding:40px 0}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px}
+.tile,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:6px}
+.tile b{font-size:21px}.tile span,.card span{color:var(--mute);font-size:13px}
+.tile.main{grid-column:1/-1;background:var(--brand);border-color:var(--brand);color:#fff;padding:42px 24px}
+.tile.main b{font-size:36px}.tile.main span{color:#fee2e2;font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.card b{font-size:17px}.card:hover,.tile:hover{box-shadow:0 4px 14px rgba(0,0,0,.09)}
+em{font-style:normal;background:#eef0f4;border-radius:20px;padding:2px 9px;font-size:12px;display:inline-block;color:var(--ink)}
+em.ok{background:#dcfce7;color:var(--green)} em.warn{background:#fee2e2;color:var(--brand)}
+.tabs{display:flex;border-bottom:2px solid var(--line);margin:12px 0}
+.tabs a{padding:8px 16px;text-decoration:none;color:var(--mute);margin-bottom:-2px;border-bottom:2px solid transparent}
+.tabs a.on{color:var(--brand);border-color:var(--brand);font-weight:700}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.quick{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.keys{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(var(--rows,23),auto);grid-auto-flow:column;gap:4px 14px}
+.keys.one{display:flex;flex-direction:column;max-height:75vh;overflow:auto}
+.kr{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 8px}
+.kr b{width:26px;text-align:right}
+.kr.todo{background:#fffbeb}.kr.wrong{background:#fef2f2;border-color:#fecaca}
+.bub{width:32px;height:32px;border-radius:50%;padding:0;color:var(--mute);flex:none}
+.bub.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700}
+.bub.ans{box-shadow:0 0 0 3px #93c5fd}
+.pt{padding:3px 9px;margin-left:auto}.pt.three{background:#fef3c7;border-color:#f59e0b;font-weight:700}
+.more{padding:3px 8px}
+.kr span{margin-left:auto;font-size:13px;color:var(--mute)}
+.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:center;white-space:nowrap}
+th{background:#f0f2f6}
+tr.click{cursor:pointer}tr.click:hover{background:#fff7ed}
+tr.hard td:nth-child(3){color:var(--brand);font-weight:700}
+td.key{background:#dcfce7;font-weight:700}
+.flag{color:#b45309;white-space:normal;font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.stats div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.stats span{display:block;color:var(--mute);font-size:12px}.stats b{font-size:22px}
+.hist{display:flex;align-items:flex-end;gap:6px;height:170px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px 10px 24px}
+.hist div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.hist i{display:block;width:100%;max-width:48px;background:#f87171;border-radius:4px 4px 0 0}
+.hist b{position:absolute;top:-20px;font-size:12px}.hist span{position:absolute;bottom:-20px;font-size:11px;color:var(--mute)}
+.ncrop{height:30px;border:1px solid var(--line);vertical-align:middle;background:#fff}.ncrop.large{height:52px}
+.split{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
+.sheetimg{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;min-height:200px}
+.sheets{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.preview{border:1px solid var(--line);background:#fff}.preview svg{display:block;width:100%;height:auto}
+.scanner{position:fixed;inset:0;z-index:20;background:#000;color:#fff;display:flex;flex-direction:column}
+.scanbar,.scanfoot{display:flex;align-items:center;gap:10px;padding:10px 14px;justify-content:space-between;flex-wrap:wrap}
+.scanbar a{color:#fff;text-decoration:none}
+.view{flex:1;position:relative;min-height:0}
+.view video,.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#msg{position:absolute;left:12px;right:12px;bottom:10px;text-align:center;background:rgba(0,0,0,.65);border-radius:10px;padding:9px}
+.result{display:flex;gap:14px;align-items:center;background:#fff;color:var(--ink);padding:10px 14px}
+.result[hidden]{display:none}
+.score{font-size:40px;font-weight:800;color:var(--brand)}.score small{font-size:17px;color:var(--mute)}
+.who{flex:1;display:flex;flex-direction:column;min-width:0}.who span{font-size:12px;color:var(--mute)}.who .flag{color:#b45309}
+dialog{border:0;border-radius:14px;padding:18px;width:min(440px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog form{display:flex;flex-direction:column;gap:10px}dialog h3{margin:0}
+fieldset{border:1px solid var(--line);border-radius:8px;display:flex;gap:10px;flex-wrap:wrap}
+label.mini{width:58px}label.mini input{width:58px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:90vw}
+#toast.on{opacity:1}
+#print{display:none}
+@media(max-width:720px){
+  .tiles{grid-template-columns:1fr}.quick,.split,.sheets{grid-template-columns:1fr}
+  .keys{display:flex;flex-direction:column}.stats{grid-template-columns:repeat(3,1fr)}
+  header img{display:none}.bub{width:36px;height:36px}.scanbtn{padding:10px 22px}
+}
+@media print{
+  body{background:#fff}
+  body>*:not(#print){display:none!important}
+  #print{display:block}
+  .pg{width:210mm;height:296mm;overflow:hidden;page-break-after:always;position:relative}
+  .pg:last-child{page-break-after:auto}
+  .pg>svg{width:100%;height:100%;display:block}
+  .pg.two{width:297mm;height:209mm;display:flex}
+  .pg.two>div{width:148.5mm;height:209mm}.pg.two svg{width:100%;height:100%}
+  .pg.doc{padding:16mm 14mm;height:auto;min-height:296mm;overflow:visible;font-size:12px}
+  .pg.doc h1{margin:0 0 4px;font-size:22px;padding-right:26mm}
+  .pg.doc .big{font-size:17px;font-weight:700}
+  .plogo{position:absolute;top:10mm;right:12mm;height:26mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+[hidden]{display:none!important}
+</style>
+<style id="pagecss">@page{size:A4 portrait;margin:0}</style>
+</head><body>
+<header><a class="brand" href="#/">세종이도 OMR 채점</a>
+<nav><a href="#/quizzes" data-p="quizzes">퀴즈</a><a href="#/students" data-p="students">학생·학급</a><a href="#/sheets" data-p="sheets">답안지</a><a href="#/settings" data-p="settings">설정·백업</a></nav>
+<img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCADfAGQDASIAAhEBAxEB/8QAHQAAAQQDAQEAAAAAAAAAAAAACAAGBwkBAgUEA//EAEwQAAEDAgQDBQQGBgUJCQAAAAECAxEEBQAGByEIEjETIkFRYRRxgZEJFTKhsfAjJEJigsFSU6Kj0RYXJUNyg5Ph8SczNGNldbK0wv/EABwBAAMAAwEBAQAAAAAAAAAAAAUGBwMECAIBAP/EADsRAAEDAwIDBQUFBgcAAAAAAAECAwQABRESIQYxQQcTUWFxIpGhscEUIzKB0RUkNEJS8CZTYnJzkvH/2gAMAwEAAhEDEQA/ALUAY9ThFUYU4Y+q2q9l0ky05d7y4rlKuzYp2gC4+uCQlIMCYBO5AABJOMS1pbSVqOwrMww5JcSy0klR2AFPfmgx6YQO+AOf49s2fXjjzdjtqbVJ5KVRX2wHq5ME+YCRE/EuG0/SDVCXAm45QSWz1cpq2SB6JKN/mMC03WMTjVinVzgi9oSFhnPoRmjSn1xn78DNZePPIteoIr6C7W1UxzrZQ4j+woq+7Eh5a4ndNc1KCaXNNIytUAIrSqmJJ8u0CZ+GNtEyO5+FYoDIsN0i5L0dQA8jUqEnCG8bRjjPZvstNbhXu3SkboT0qVPJDZ9ypjDIzTxKad5TpyuqzRRPr6BmiX7QufAFLYUR8YxmU+2gZUoAUOagyn1aW21KPkDTpztqPl7TqzrumYLkzb6RJCQVyVLJ6BKQCVHxgA7SegxytPtbMoanI/0Bd2aioB3pXJbeHmShUGOu8QYMHbFb+ruqNx1ZztW32t50MrPJS0pMhhkE8qPj1MdSSdtgOBlPNNxyZmOgvdpeNPcaJ0OtOASAQCCCOpSQSCPEEjC0u9EPYSPZ/verGx2clcDvHHMPEZx09Kt6SrmPSPfjYiDPnhlaR6iUeqOR7ZmCj7ntLQDrMyW3RstJPjBBExuIPQjD16jfDShaXEhSeRqKvsrjuqacGFJODW2FhYWMlYq08cAnx+3Kodzzl2hUSKRmhW6hP76lwr7kJjywdpEYDP6QXLpByle0p7oU9SOK9SEqQJ/hXgNdQTFVinnglaEXxnX1z78UG53IOF6eHuxkiMZAmfdvhArrQkJGTUi6faC5r1Oyxcb7Ymad2koXFMrQ47yuuLSgLKUiIJ7yQJIG+I8ebWw6tpxKm3EKKVIUCCkgwQQehBnYjbFknCdkVWStFbUh9rs62581weSZB/SBPJIPiGwgH1BGAp4kciu5H1dvrBpFUlFWOmrpD+ytC4KuX0CiqR4fKS8qD3DCHhnJ51M7HxQbndpEF3BSknR5gHH51GJqHFNIaLilNoJKUkkhM9YHhPjHXEraDcP9x1urbkWa1NqoKFKQurU12hLit0pSOYSYBJMiNus7ROEc2/qB06fn4fDBzcAhKtPcxoKYH1md/UstyN9/wxggNCQ+EObiifFk5y0WtUiHhKsgZwNs0KGW9JrnmPVZGQ0VNO1cTVu0rj4PM0kthSlkeJgIJA2MwDEkj2a16KXTRTMdPbq+pbrqWpaLtPWtoKA4B9scpJ5SkkbSdlAzvAkbSSkNq41Sx9rs7xcwD5gtPkT67iT4nD4+kGLyXsmpCP1eKo88Seb9HHX89cbRio+zOOdUqoKm/wAz9tQ4moFtxsEjHMnO/wAK5XAjqKq2ZmueUahz9BcEe10oUdg6kAOATvJRB9zZwcgVP8sVSaKZrTkrVfLF4dUEMsViUOKJjlQsFCj8AomPGI2nFrDK+0bCp2Ikbzg5Zni4zoJ3FTTtBt6Yd0DyBgODP59fpX239MLGJOFhh3qYVg9MDpxxU1JUaNc7ziEvsVrLjCVGCpRJSQB58qlGPKcEUowJ/HAG8eWbn7jqDa8vBZFLbqT2hSJMF1wncjoSEoEHyUR7xVzcDcZWeu1OPCERUy8spQcaTqPoKGGAZ3j4dBiU+GbIDeoWsFnt9ZTe022n56usbO45EJ7oUPEFwtgjxBI8cRV/h+euD54UNKW9JdP63OF+Apa+4MCoWXdvZqVIKkgzuCR3lfAESMJ0BjvngTyG5roTi+7C221aEn7xz2Ugc9+tOfVLiMoNKdUMtZVqqRHsFayHKutKo9mSpSkNqA6EcySVeQ3xnig0gTq3p8ai2oQ5ereDU0Sknd0QOZuf3gB6SBOAV1k1IqNVNQrpfn+bsHVlukbX/q2EkhAj1EqI6So4K/gu1ndzVY6nKF6q+2uFvSFUS3iOZyniCn1KD1PkoeRJNtzES3Fx1/hPKpZO4ckWKFGu8bIcRusev94NcbQbh3yDnnRC33e+W5X1vUJqQ/WCpcQWil5xIMcwCSEpTuU7xvM7u/gdtzNtyTm1ilqk11K1fn2WqlCYS8lLbQCwJMAiCBPjgaOIipr8gau54y7ZrlWUFnrHkPP0TT6ktO9s2hxYKZ5SCpah7tukjBBcAV1S9kLMduCh2jNxD5HjyraQkf8AwPyx8iLbElLITgpBGay3yHMNmduLjxWh5SVBP9IO/wAM42qKtNFdpxvOq6n65uQ+TbwH4Ykj6QOBlvK4gT7Y5B9OST9+Iw0pVzcbTx/9cug/sVH+GJL+kHXFkymnzqXj8kD/ABx5OPsb3+4/StrH+IbZ/wASfkqgrSSDt8h1OLZtKLs7f9M8q3J88z9XbKZ9wnxUppJJ+ZOKmB8fhi3PINmby7kqx2tshTdFRs06SOhCUBI/DHyxfiX+VbPacU6Iw67/AEpwDp1OFhSMLDhUE3rVQ2PuxWTxVX+sv+uOYzVs9h7G4mjabmYbQkQomB9rmKh5AxJjezZR64rM4tgkcQubgnwXTHp0mma/HC5es9ynfrVX7Nwk3ZeRvoPzFMvSv6kTqHYnMx1CKazNVSXalxaSpPKnvBJAB2UQEnY7KMwNwU3EtxKZSzLpJUWHLNzVcqq6qQhSmULbLDSFpK+YKAI5gkpAgSDPTchdjYrKuu/+P5j5YVmZi2WlNIA9rrVruXDrFzntTn1n7vGE9Nt6SiCox57+/HfyFmuoyPnC0X6lntqCpQ8UpUQXESOdM7wCmQdo7wnzDexsFR4A7zv5+Hy3+eNRKylQUOYpmkMIkNKZcGUqGMURXFRnvI2qdty7mSwVZF/cR2VVRuMlK0sgKP6SJSFJUIABJIVIkQcPT6PZRNbnhMmA3RmCfGX8CDzT1jwHTy/P3DBgfR8N8lTnZw/tJo0g+cduT+I+eDkF4vzQ4oYJ/SpZxJbUWnhlyIhRUkEYz0GRtTI0oQWuNl0K2P15dDuPNFQR92JE+kGci35PR/5tQfuQP54ZORltu8crim45BdK5MAdSKd0K++fycSnx+Wpip07sNxMe0U9zDST+6ttfMP7KT8MbgTqhvAf1GllTgRxBbFK/y0D36hQKAxi33Ko5Mu20eVM2N/8AZGKgQYInpOLhbC12VmoUHqllAI/hGP1j5rNbXaeR+7Dr7X0roDCxnCw3b1B60I2xWPxXPpqeIDNriSD+kYTI9KdoH5EHFm6zCVe7FUmt1eq56wZyfVvF1qG5PklZSPhCRhavivuUjzqudmreq5ur8EfMimRGx9Bh05L0vzRqI3WuZdtD10RRpCnlNkJAJ6ASRKjBMCTG+GuIB329fTx+7b44JHRfiisui+n7Vnost1Vxui3VPVLq3ktIWsnqCAowEgACPD1wrRkNLcw8rCcVcb5KnxI2q3M63Cceg8ajhrht1MfVCMo12/QqKE/OVCPdjFVw36l0YJXlCuMf1fIv7kknBUWHjxydWW1TlytNyoa4T+rMoQ8F9PsqBE9Y3Ag9fDEyaW6jVeo9pfuNTlm4ZcpgsJp/rLlSt9P9IIBkfHYzsTBweat0R7AQ4T6VJpnGPENvyqVHSkDx+m+9VyMaF6g1ClJRk+7gpPKeelUkT6EgAj1GJF0tsGtekb1xXl7KVUn29CUOpqme0A5Z5VJHMII5leY36bCLDAtCz3SkkbEDzxFWovEBTaYVbqb1lDMP1cgwm60rDTtMR5lQclI9FAE+AONj9ltRz3neEUHd42n3VP2VcZCwehzv4daDPK2R9XsrajtZqpspVz1+S87UF2pp5aUtxKgomCBvzqMAiCR5Y+OvWuedNRAMuZqt1NaVW59Lq6RppSVpcCCBzFSjsQskQACCNzgor7xs6f02XquptjtTX3NLRLFCaVxHaK6AFZTygSdzJ9JMAg3qDnWu1Fzbccw3FDLVbWrC1oYSQgcqUoTAJJ+yBuesYFS+7jt92y6VauYp54fTLu80SrhCS33YwlWCDtywK5dhozcb7bqRABU/UttAEwCVKAH44t+owPZmo27ifwxU3pXbjdtTMqUfLzB26UyVR/R7VM/dOLZqbZlAPgBgnYknStVKnaa6FSY7XgCffj9K+s4WNsLDXUVr4u7NrJ2gHFS2qC0O6lZrcaX2rSrtVqQsdCC8uI/HFtTqedpY8wRiqDWPLRyhqlme0lJQliucU2mT9hR50f2VD54V74DoQemasnZkpImvjO5T9aZ6PtD+fQe/0w/dJtGMxawXb2S0U4aokLipuLwhinAE7nqVeSRJ3BMAkhiUzDlS+lppBdcWQEtpTzFRJ2AHUz5DEkaTatZx0duzqLK066w6omotj7KlIcWEkc0RzJIkHuxPKAZAGFeOlCnB3gOnyq13l+S3FUIKkh3G2o4ozdNtBcicP1qeu93qqeorm+85d7pyoDQgbNg7IB6yCSZgkwAIv1i43WG26m15Dp1LWZaN3qUhKE+ZaR1PvVA2BAIO41alalZn1SzD7dmJ9SqhtPZtUraChtpMnupTv1J3JJJmCTAA5mVwLDmyyVd0o3kUbFaw8+0tpUqaSsKUAOpBAO3Tp8C7k4j7mMnSnlmptF4ZaObheXu+dxkJyMZ8PP5VIuTdatS9GL45W15uDjdwV2r9JfG3OWoUYBWknvBXQSnaIkGBgvtJOJbJ+sFEmkqnG7PeVJCHLbXLTKyevZqMBY9248QJ3jniuz7l/O+ldut2W1MX+uraltxCaJJfXToSCStQSCUmYTBgnmMYDi45avdoQF11nrqBPiqopXGx94H3Y9mQ9Ad0JOtPXNazVst/FET7S4gR3gcDBxnHltROcR/CO1YaOvzXk9J9ibh2ps6GyotpkAqaiTyiZ5YEQSDAAAnqBCfDy2Huj4Qeu0/DExVHFLqNesoOZaXcO1U4UxcGEKRWBIM8oUggeABIEwSDM4imqtdwbSX6mkqW0KMl15tQBk9SSI3JO5iScDZhacWHGARnntTxw19vhMKjXN1KsHCTnJI86kDhnpE1muuUWyJAqlLj/ZbWr+WLQmxygDyGKveGl72TXPKDoPWqUjb95taevjsT6D1xaG2ZAPphismO6V61Je0nP7Tb8NA+ZrcHbCwsLDLmpJWhOxnpHXFbHGLbl0Ov+YHFHu1SKd9G0bBlCD96Tiyg+XpiunjcdDmudUPFFAwkj17x/AjC/eh+7AnxFVDs6UReSB1QfmKaPDjnLLuQtUaK8ZnEW9lpwJd7NTnZOGAlQSkEkxI2B64M5PFzpEkn/TpB8Yt1R1/4X34rjSYOMeAHkIBwtxp7kVBSkA1Yr3wjGvkgSXnFJOMYB2qw+r4tdH26kVSK01FSlPKHE217nA9CUbDzx8VcZmlyejtUoydhQr9fT8xgGcgZGumo2aKKw2ZrtKyoVJKvsNpG6lqPgkefjsOpAJ9ZX0N0u0ZyuwcwU9pqKgAF663pLZK3OspK9k+MAR8TJwZiyZMrKgAkeJqY32yWWxlLClOOOn+UHp7qaznHRp+3UrbRZ726gGErRTtcqpg7AugjcxuBj0tcb+nNSmHqS5soI/1lIk/Awo46z+YdC9Va53Kql2SsqoCGwloNc0gEBl2ACfRCidj5YHjiA4T6vTakezBl1126ZeR3323BL1MnzkfaQOhMSmRO0ke3nZTae8bKVAc607bb7FLeTGlocZWeWo7H4VP9q4ttIGSEoqV0PMZJ+rnOvqEoOPFqvxJaW3vTa909LU0uYXnmOzatqqdSe0WSOUkLSICTCieoCZG4AwASt/HwjGZ3n+WBRuzqklJSN6oSez6Ch5DwdXsQcZ54p76K3FFs1fyfUuGEi5sInpstfLO+/jO/gMWrsq5kJ9wxTrT1TlPUNvtLU062oOJcSYIIMgg+YO+LW9IM5I1B04sOYEwF1lMlTqU9EujuuJ+C0qHwwRsjoOps8+dKXaVCUhxiUOWNPu3p582FhcuFhtqI71ggfditPjBeU7xB5nQpUhpNMlInoPZmj+JJxZYqYMdYxWbxdGeIfN20d6l/+q1hdvX8OB51VOzgZvCj/oPzTUPYWFhYSa6doufo/La07eM3Vy20l5lqmabc/aSFFwqAPgDyonzgeWGRxtVVc5rQ6xVuuGmZoWTTNqMJCTzFRSNhuoH1JHkMM7QTXCt0RzBV1rVEm5UFahLdTRlzkKuUnlUkwdxzKABEGYkdQXF9yPkXi9yvb7/S1j1JcqdJZFQzAeYV1U06k9YJBjbrIICjLGyBKhiO2cKHxqHXPvLHxIbrMRlhQwDzxsP0qvrvpUo94EE7iQZnr4b+/fFkfD5mB/ULh8tj9/SaxTtO9SPrck9uhK1tyT4kpAk+JnzxFuS+Ay3W27mpzPmBV0omVDs6alaLHaAGe+rmJgx0TBBmDvh7cRusNi0j02ey5YXqenvVSx7LSUdOAPZmtkqcIEcoAJ5R4qgAHeMsNhcJK3XzgY5VocSXaLxK9Hh2xBUsKHtYxiq9iZmOg/P8xjXCwsK5OTtV8bTpSBSG5392LEeB6/C66JMUewVba1+njx7yu1n+9xXeOuDY+j2uDjlizhRE/omamneSn95aFJJ/ux8sGrOrTKx4ipn2hsByylZ/lUD79vrReb4WEBAwsPua5frQ99O/Q7YrN4twRxC5uJESumg+f6s1izP+eK8ON7Ka7HrEu7BKvZ7zTNvBZG3aNpDagPclKD/F8wF5STHyPEVT+zp5LV40qP4kkD1yD9KHwb+mOnbssXW62yvuNJQVD9BQJC6mpbbKkNSQnc9JkjbrBmIBI5gMYnjg9z0qwans5eq1Nrsd+QqmfafV3AtKFKbImesFEbTzjyGE1hCXXAhRwDXQ14lvwIS5TCQoo3IPgOfwqCJKeoHpI6ef4YcuSNTMzab1j1Tly8PWt15IS6EBK0LA6SlQKZEmCRO5iJMzDxVcO/8Am2vBzDl6jX/krU8vahB5hRulR7seCFd3lO4BkGJSCPPLt+RHnPl+evXHt1tyI4UnY+NYIMyDxFCDoAUhXMHfB8DRL2d3V7X7Te9ZiYze6WbWosptdEn2dypUlKVKB7MJ/ZVIG/MdtuuBsdWpTyy5zLcJlRUSCTMmfUmevyxYDwb26ky1oEzdahwNsV1TU1ry3O6lIQotkknoIaB/6HAV6u5hsubNRr7dcvUZorVVvlxps90qMDmVHhzKBVHrgjNbwy26pZyRuKSuGZgN1lwWmQG21HBAAxg4xTMwsZiTHj0jHeayJfajJ7+aWrc8qwsPBhytAHIhZIA2BmJIExEmJnbAUJUrdO9U56SywB3qgMnAyetcEdcGp9HoyBa85ueKnqZJHuS4f54CtSOU79CYInceYIwcX0fVEpGTs01cd12vQ1J80tzHyWMGLRvKSan3aAoCxr81J+YosMLGd8LFArlmsKmIHlgKfpCnkm6ZJbSd0tVaj8SzH4HBreM4C76QRil9uya52v65y1AU2OvJLe/z6A9ZPkcBrr/CK/vrTxwSQL4wT5/I0H0e74nH1pah2jqWqhh5TD7SgttxBIUhQMggjcEEAiPEYI/Q7hsyRqpQiqVnl6rcQkKfttMwimfZmB3gpSiR1HMBBPQ7by07o5oDpUe0vVVR1NUzEt3GuLrio6ywDCus/YPnhVat7q0hwqAHrVxn8ZQWXFRUtLcXyI0/rUfZ+1wqte9K8s5LsrCqnN90qUtXCmbSQhAbklROwCVEJV4wAoHpiAc76W5k0/zS3YLrbnE1z60opS130VMkBPZmO9JIEQIJggdMWL6P3vIWabJVV2RaKkp7ZTvmmW5TUfswLgSlRgFKSe6pJmPTqCB8G8xWHPt0rbpWW6lcsGWqgrp7zUrHKupQFBxTc7ciAY5yYKpgDkBJl6AJCQpxeVbb+VTG3cVOWhxbESPpbySUnnqPL3csVwrbofWo4eLXp+zeFWlamAmuqW2u1KgtanHkJ7wgFSikEztIiTIj6m4HMjWtAcvGaLk4E7kh1ppB85lJO/vxL2Rc42zNmSL7m+ouDqcuXCoffaVVuFLdPTsgMKIkjlSosqcjwKyTBOK4r3ROXvNlwprIa69sCpdRSL5VuOuNBZDZiJkpgnxEnH2WWGkoOjV0FeeHmrjOekNpldzg6lHHMk77+I8KMcaXcOGTwV1txtVS+19pNRdlOq8t20rg/BOJWzVfcnZE0Nq7vS26mfymigS4zSMtANPodKQgAERClLT1HjJxXLnDTjMmn5pP8oLPUWwVKeZpTqdlddpEgKAElMyAQSI3wautdL9X8FbVN9ktW61o9ZDrA/ljxHkakuEN6SkVnu9oDT8IGWp4OrAJzsNwNt+e9AXWvt1FY860wmmaWtSkMIJKW0kkhIPUgDYE9YxYVwPWr6v0TYqIA9trX3p84V2c/wB3GK8PHaeuw/lizLhMta7ToDlVlwQtbTr42/ZceW4n7lDGlZUlUhSvKnDtGcDNpaZHVQ+ANTAZwsKT5YWHmub6wdgfdgBOPGrYd1TtbbVQXH2LaEOsTs2CtRSfefwAwfZHMIwAfHblJ22aoUN8AimulEE82+7jRhX9lSPvwDu+fsxxVD4C0C9t6zg4OPX/AModLfda21uOLoat+jW4gtLVTuKQVIMSkkESDAJB2MDDh0w0+rtUM7W3LtvUlt6rcPaPrSVJabSCpSyAPACANgSQJBM48OSsk3fUHMNPZbFSrq618mABCUJBErUrflSJEnzIAkkAnfp5k7KPDFY7VR1TqK3M98q2KJT2yXXlrcSkhA8G0BXMfQdSSBhWgxVSFAqOECrTxPfWLS2W46QqQoYGBuPM+lebO7qtObdlTR7IrD7Fwu6OV6sR9qlpeb9O+Vf1h7xB85Ox5QY+1/yZm6xs5N0syq/UP5euktIKyVOFaFAqS4sD/u0ghUR0B6gAYJPUG402SLbcM3U+X6m+3lmkDDbdG2XH1IKiQkdSlPMSVQJhI2MAYZehWYqrUO2XLMNwvlru177RbdKxR8wbtrZCYaUhSUuJUVJBVzSVBIgxAwzOspUe6zj9KhEOe6wkTAgKCSSc75WeR/KvLlrNmn2mqbJo3UPC43FsIp3KN2lU4hTjg7YqWSOUcyjzRJgqGPrrVrfYeHpdromsuGqXXocU0ik5GkI5OWQfETzCAB4HHMsnDJTUupzOd8xZtqLrmBNV7RyMsIp2VqCeVCOSVEBKQAIMmBJOHFrjlDS+/wBZaqrUO40tKWG3BSN1FeabtAeXmgJUCronpOPX33dqwACOXpX0GAZjZUVuJUMrAyMqPPHLbNCfrFxX3HVzK9Tl9eXqK20jy0LU4p1TzqORQUOUwmCY6kdCoQCRgkOKVCbXww11CrZSUUTQ+D7Xr6Y5Wd6XQrL7KclV9qattbWqYU01TW51D5KlDs1Bzk89t1dJG+4x6OOKrFBorTMJJ5aq4Mte+Apf/wCJxqaFoaeW4rUSOlMLciNJnQGIjBaQHMjO+dxv8KASmYcq322GkFx11QQhI6qJMAD1JOLcsjWNvLGUbPamQA1Q0rVOmPJKQB+GKrdNHW2NRsquvAKabu1KpYPQjtknf4DFtdPuwiOkDGOxJGFq60X7TXlF6OzjYAn15V9R0wsZwsNlRGtD02+GA3+kHqOVnJVPM8yqpw/w9kBv/FgyT0jAO8f2YaGszNli0NFSq+hp3nnv6KUOlHLv5y2T/wBcBrqQIivOnjglBXfWMdM/I02dL9ZMmaKaYfWNht6q/UK4KLFR7ZzAMpG4UDAHZ/ZIAhSidz3ZDByfne9Z+11ypd77XLra168UgKlxyoSHkkJSB9lIMkDwJ89zGfN5d2OkeH5nDv0dP/azk30vFJt/vkYT25Dji2284AI2FX+VY40OPLl41OLSo6juRtyHgKO3VjiIp9I9TbLZrxR8+X7hQhblU2glync7Qp5iB9pJAEgCREieh5WbHMt0WtumuY7J7MTfPa6Z6poVhPtKFMhTa1FBHOAUgCZA5p6gEQxx8mdQsuf+1kdPN1WGlwkZKrc3ap224CtYapbITULacd/SrkEAITMkEkEkwPOSYwcclrMpUfGdxg+FSiNw/HFkTdten2Vah0PMCnPe7a3Y+N+moWHahxhm40xQqpecfUOemQuOZRKolRgEwAPIAY7P0gJP19lCf6ipifDdo/8AL/DE25i0gyFQ6tO6iXu/OUd2LjbyWairbbYQW2ktyEwDEJBMqO/yws2510Vz1mG0s3uvsl/uCXBTUaeYVKQpagAkhMp3PL9rpE7RtmVHwhxClAajnnQ9i6hMqLLaZUrum9KsDmcc6217t1jqWsiNXGkQ/fH77Qt0D4T324dSt4yIhJbQsGdpKT1AxHP0gFxSzk7K9u8Xa5TwB3kIaKSf7wDHe1Rvbd/4rdMsuhUtUDVRVqSOnMptZTI9Oxn0keeIz+kAu6Xsz5VtiTKqalefUJ8FqSAY/wB2Rj7KWO4eI9PlXvh2Ms3SAlR6KXg9OeMe6hVpKlyjqWqhpXI6yoOIPkQQQfmMWz6bZups95Hs19pSOyrqZDnLIJSqIUkx4pIIPqDipNJIO2LDuB7MCLroszQAAKtdY9TEefMrtZ/vY+GB9kc0vKbPUU79pcMOQmpQ5pVj8iP1FELzYWEDAwsO1c61qrbp19cBLx95XtlJeMu35HaN3WuQuncgShTTcEE+SgV9PEe7c2jv78NHUjTKx6p5bes18p+2YX3m1pPKtlY6LQrqCJ+I2IIJBHzY5kslsUxcP3MWi4ty150g746iqnSmN/z+fdOH1oPbXLrrJk5hoEqTc2HiAJ2QrnPyCSSfAb49Gtuj1y0bzcq1VivaaN5Jdo67lIDyJgz1AUOhHhsRsRjn6OZ2RpxqZl/MbjfbsUb0up32bWlTayPUJUogeJAwgNoLL4S7tg11TJlIudodehnVrQrHu5VN3H0ANQ8upnpazP8AxVf88DdY8wXHLN1p7la6t2hrqZRW0+yrlUDEHp1BBIIMgiQQQSMT7xx3envGo9icpXk1DKrM26h1JBCgt12II6iB8vngcumNier96UoGhXCTCV2Flp5OQQcg+prq5nzRc85XyqvF5qjXXKqKS8+pKUlfKkJAhIAEJSABA6DE9cNuXtOtSLBU5SvLC7dm5T5qqS5oc5XVx07JRESkCSggg/aEmeUb8eihr37bWMVVK6umqWVpcbebPKpCkkFKgeoIIBBHQjGuy/3TmtY1Z55ondbOmZCMaMe7I3Tp23HQ+VGVplpBn2i4okZizekVbVOy9UJulMP1d4FvskoTt3SAsHlO/dJBI3MNcYOaE5l1vuiEEKbtzDVCkpO2wK1fJTigfdgrMtcT1lvGh9fnR/lRcLc0GqqgSdxUEhKUjr3VKKSFeR33BAr1vN2qr9eK+41rgdq6x5dS8uYBUtRUqPeSTE7CcF5ymm2A20c6jmp3wnGmS7ouXNQElhPdjbAyPD8vnXhHXBnfR6XF1yjzrREnsmnKV5IPQFYdB+5sYDLlkHr0Ph+fz5YL36Pd5Ld0zs12g5ltUikpHkC9v5+KfmMalrJTLTTTx0gOWJ4+GnH/AGFGoDt4YWMAnywsUKuUsVvjVaZSQfuxvjBx9r5UTcQmiyNZsjqtrNQKW50zoqaN5Y7oWElJQqN+VQJBjoYO8RgH77wsamWKpU0rLjlekzyv0TzbiFGN4EgjbzAkwACcWbKAMdeuMckq9OmA8u2tSla1bHyp1snFs+xtFhnCkc8Gqgb1Z7rZrgaK7UVXRVjSQPZ6xpSFoT0AKVAEDYxOOcR4+Z29fj0xcO7a6Z9YW4what4UUiRI8Dho1OiWQa24LrnsoWZ6qUvnW6uibJUrzMjc+/AhdjVn2V1QY3aYEpw9G6dD1qqxVvqW6dupXTuopnCQh5SCELgwYUQAYIjbD8050DzrqitC7NaFoolda+slpge5RBKv4QY8YxaDT2WgpKZFOzSMtU6RypaS2AkDyAjHrbZQykJSkJTHQYyosiUkFSs1oye0uUtspjshJ6EnOKrsd4KdTEV3soYtymeb/wAUKv8AR/EEc3mPs+OJR0+4DE0ddSVubL4ipQ2sLXb6BshC435S4rcgmJASDEgHBhqQFDp4zhBAP4b43m7THbIVjOPGlSVxveJLZb1hOeekYJ/Ogy1p4Mbte89ruuUFUiLfcFlypYqFlHYOEjmUmBukmVRtvMGCInnQPQm2aJ5cepmnRXXWt5VVtcApKXeVSy2A2VEJCQsiR16nwiVCgQMZAjG0zCZZdLqRufhQeZxFcZ0NEF5eUJ+Pr41mPzthYyZ9MLBDIpar/9k=" alt="세종도"></header>
+<main id="app"></main>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div><div id="print"></div>
+<script>const LOGO = 'data:image/jpeg;base64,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';
+
+/* 답안지 좌표(첨부 답안지를 2400px 높이로 렌더링한 좌표계), 채점, 답안지 SVG */
+'use strict';
+const TPL = (() => {
+  const W = 1855, H = 2400;
+  const big = [[430,513],[1425,513],[430,1200],[1425,1200],[430,1887],[1425,1887]];
+  const small = [[779.5,589.5],[1075.5,589.5],[779.5,1201.5],[1075.5,1201.5],[779.5,1894.5],[1075.5,1894.5]];
+  const colX = [[561,606,651,697,742],[842,888,933,979,1025],[1124,1170,1215,1261,1306]];
+  const labelX = [528,810,1092];
+  const topY = [645,705,766,827,887,948,1008,1069,1130];
+  const botY = [1257,1318,1378,1439,1500,1560,1621,1681,1742,1803];
+  const idX = [1117,1162,1208,1253,1298,1344];
+  const idY = [1351,1406,1460,1515,1569,1624,1678,1733,1788,1842];
+  /* 왼쪽 막대: [중심 y, 높이]. 방향(위아래)과 답안지 종류를 구분한다 */
+  const bars = {
+    45: [[1359,10],[1380,10],[1402,10],[1430,24],[1466,24],[1495,10],[1516,10],[1559,24],[1594,24],[1623,10],[1658,10],[1694,10],[1722,24]],
+    25: [[1359,10],[1384,24],[1430,10],[1458,10],[1495,24],[1540,10],[1575,10],[1610,10],[1658,24],[1722,24]],
+  };
+  const q = [];
+  for (let n = 1; n <= 45; n++) {
+    let col, y;
+    if (n <= 9) { col = 0; y = topY[n-1]; }
+    else if (n <= 19) { col = 0; y = botY[n-10]; }
+    else if (n <= 28) { col = 1; y = topY[n-20]; }
+    else if (n <= 38) { col = 1; y = botY[n-29]; }
+    else { col = 2; y = topY[n-39]; }
+    q.push({ n, col, y, x: colX[col] });
+  }
+  return { W, H, big, small, labelX, idX, idY, bars, q, R: 18.5, gradeBox: [482,495,438,70], nameBox: [935,495,437,70], idBox: [1094,1262,273,608] };
+})();
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+
+/* ---------- 채점 ---------- */
+const blankItem = () => ({ ans: [], pts: 2, bonus: false, partial: {}, tags: '' });
+const isGraded = it => it.bonus || it.ans.length > 0;
+function scoreItem(it, marks) {
+  if (!isGraded(it)) return null;
+  if (it.bonus) return { pts: it.pts, ok: true };
+  if (marks.length === 1) {
+    if (it.ans.includes(marks[0])) return { pts: it.pts, ok: true };
+    const p = +it.partial?.[marks[0]] || 0;
+    if (p) return { pts: Math.min(p, it.pts), ok: false };
+  }
+  return { pts: 0, ok: false };
+}
+function grade(quiz, marks) {
+  let score = 0, total = 0, correct = 0, count = 0; const items = [];
+  quiz.key.forEach((it, i) => {
+    const r = scoreItem(it, marks[i] || []); items.push(r);
+    if (!r) return;
+    score += r.pts; total += it.pts; count++; if (r.ok) correct++;
+  });
+  return { score, total, correct, count, pct: total ? Math.round(score / total * 1000) / 10 : 0, items };
+}
+
+/* ---------- 답안지 SVG ---------- */
+function sheetSVG(size, opt = {}) {
+  const T = TPL, font = `font-family="'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif"`;
+  const rect = (cx, cy, w, h) => `<rect x="${cx-w/2}" y="${cy-h/2}" width="${w}" height="${h}" fill="#000"/>`;
+  const bubble = (x, y, label, filled) => filled
+    ? `<circle cx="${x}" cy="${y}" r="${T.R}" fill="#111"/>`
+    : `<circle cx="${x}" cy="${y}" r="${T.R}" fill="none" stroke="#8f8f8f" stroke-width="1.8"/><text x="${x}" y="${y+7.5}" font-size="21" fill="#9a9a9a" text-anchor="middle" font-family="Lato,Arial,sans-serif">${label}</text>`;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${T.W} ${T.H}" width="${T.W}" height="${T.H}"><rect width="${T.W}" height="${T.H}" fill="#fff"/>`;
+  if (typeof LOGO !== 'undefined') s += `<image href="${LOGO}" x="1595" y="90" width="112" height="250"/>`;
+  s += `<text x="909" y="250" font-size="70" text-anchor="middle" ${font}>세종이도 국어학원</text>`;
+  s += `<text x="1032" y="342" font-size="42" text-anchor="middle" ${font}>- 꿈꿀 수 있다면, 이룰 수 있다!</text>`;
+  if (opt.title) s += `<text x="909" y="420" font-size="32" text-anchor="middle" fill="#333" ${font}>${esc(opt.title)}</text>`;
+  s += `<text x="486" y="468" font-size="42" ${font}>학년</text><text x="938" y="468" font-size="42" ${font}>이름</text>`;
+  for (const [x, y, w, h] of [T.gradeBox, T.nameBox]) s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#000" stroke-width="3"/>`;
+  if (opt.grade) s += `<text x="${T.gradeBox[0]+T.gradeBox[2]/2}" y="543" font-size="38" text-anchor="middle" ${font}>${esc(opt.grade)}</text>`;
+  if (opt.name) s += `<text x="${T.nameBox[0]+T.nameBox[2]/2}" y="543" font-size="42" text-anchor="middle" ${font}>${esc(opt.name)}</text>`;
+  for (const [x, y] of T.big) s += rect(x, y, 36, 36);
+  for (const [x, y] of T.small) s += rect(x, y, 25, 25);
+  for (const [y, h] of T.bars[size]) s += rect(430, y, 36, h);
+  for (const q of T.q.slice(0, size)) {
+    s += `<text x="${T.labelX[q.col]}" y="${q.y+11}" font-size="31" text-anchor="end" font-family="Lato,Arial,sans-serif">${q.n}</text>`;
+    const ans = opt.marks?.[q.n-1] || [];
+    q.x.forEach((x, c) => { s += bubble(x, q.y, c+1, ans.includes(c+1)); });
+    if (opt.points?.[q.n-1] === 3) s += `<text x="${q.x[4]+24}" y="${q.y+7}" font-size="18" fill="#c00" ${font}>3점</text>`;
+  }
+  const [bx, by, bw, bh] = T.idBox, sid = String(opt.sid || '');
+  s += `<text x="${bx+6}" y="${by-18}" font-size="38" letter-spacing="10" ${font}>수험번호</text>`;
+  s += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="none" stroke="#bbb" stroke-width="2"/><line x1="${bx}" y1="1324" x2="${bx+bw}" y2="1324" stroke="#bbb" stroke-width="2"/>`;
+  T.idX.forEach((x, c) => {
+    if (c) s += `<line x1="${x-22.7}" y1="${by}" x2="${x-22.7}" y2="1324" stroke="#bbb" stroke-width="2"/>`;
+    if (sid[c]) s += `<text x="${x}" y="1307" font-size="34" text-anchor="middle" font-family="Arial">${sid[c]}</text>`;
+    T.idY.forEach((y, d) => { s += bubble(x, y, d, sid[c] === String(d)); });
+  });
+  return s + '</svg>';
+}
+
+/* 답안지 인식: 표식 검출 -> 원근 보정 -> 칠한 칸 판독 -> 채점 이미지 생성 */
+'use strict';
+const OMR = (() => {
+  function toGray(src, maxDim) {
+    const sw = src.videoWidth || src.naturalWidth || src.width, sh = src.videoHeight || src.naturalHeight || src.height;
+    const k = Math.min(1, maxDim / Math.max(sw, sh));
+    const w = Math.round(sw * k), h = Math.round(sh * k);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(src, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data, px = new Uint8Array(w * h);
+    for (let i = 0, j = 0; i < px.length; i++, j += 4) px[i] = (d[j] * 77 + d[j+1] * 150 + d[j+2] * 29) >> 8;
+    return { px, w, h, canvas: c };
+  }
+
+  /* 주변 평균보다 뚜렷이 어두운 덩어리 중 사각형 모양만 고른다 */
+  function squares(img, ratio) {
+    const { px, w, h } = img, W = w + 1, integ = new Float64Array(W * (h + 1));
+    for (let y = 0; y < h; y++) { let row = 0; for (let x = 0; x < w; x++) { row += px[y*w+x]; integ[(y+1)*W+x+1] = integ[y*W+x+1] + row; } }
+    const r = Math.max(12, Math.round(Math.max(w, h) / 24)), bin = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+      for (let x = 0; x < w; x++) {
+        const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
+        const mean = (integ[y1*W+x1] - integ[y0*W+x1] - integ[y1*W+x0] + integ[y0*W+x0]) / ((x1-x0) * (y1-y0));
+        if (px[y*w+x] < mean * ratio) bin[y*w+x] = 1;
+      }
+    }
+    const out = [], stack = new Int32Array(w * h), maxSide = Math.max(w, h) / 14;
+    for (let i = 0; i < w * h; i++) {
+      if (bin[i] !== 1) continue;
+      let top = 0, n = 0, sx = 0, sy = 0, x0 = w, x1 = 0, y0 = h, y1 = 0;
+      stack[top++] = i; bin[i] = 2;
+      while (top) {
+        const p = stack[--top], x = p % w, y = (p / w) | 0;
+        n++; sx += x; sy += y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        if (x > 0 && bin[p-1] === 1) { bin[p-1] = 2; stack[top++] = p-1; }
+        if (x < w-1 && bin[p+1] === 1) { bin[p+1] = 2; stack[top++] = p+1; }
+        if (y > 0 && bin[p-w] === 1) { bin[p-w] = 2; stack[top++] = p-w; }
+        if (y < h-1 && bin[p+w] === 1) { bin[p+w] = 2; stack[top++] = p+w; }
+      }
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+      if (n < 25 || bw > maxSide || bh > maxSide) continue;
+      const asp = bw / bh, fill = n / (bw * bh);
+      if (asp < 0.62 || asp > 1.6 || fill < 0.6) continue;
+      out.push({ x: sx / n + 0.5, y: sy / n + 0.5, n, fill });
+    }
+    return out;
+  }
+
+  /* 최소제곱 호모그래피 (from -> to) */
+  function homography(from, to) {
+    const A = Array.from({ length: 8 }, () => new Float64Array(9));
+    for (let i = 0; i < from.length; i++) {
+      const X = (from[i][0] - TPL.W/2) / 1000, Y = (from[i][1] - TPL.H/2) / 1000, [u, v] = to[i];
+      for (const [row, b] of [[[X, Y, 1, 0, 0, 0, -u*X, -u*Y], u], [[0, 0, 0, X, Y, 1, -v*X, -v*Y], v]])
+        for (let r = 0; r < 8; r++) { for (let c = 0; c < 8; c++) A[r][c] += row[r] * row[c]; A[r][8] += row[r] * b; }
+    }
+    for (let c = 0; c < 8; c++) {
+      let p = c; for (let r = c+1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      if (Math.abs(A[p][c]) < 1e-12) return null;
+      [A[c], A[p]] = [A[p], A[c]];
+      for (let r = 0; r < 8; r++) { if (r === c) continue; const f = A[r][c] / A[c][c]; for (let k = c; k < 9; k++) A[r][k] -= f * A[c][k]; }
+    }
+    return A.map((r, i) => r[8] / r[i]);
+  }
+  function project(m, x, y) {
+    const X = (x - TPL.W/2) / 1000, Y = (y - TPL.H/2) / 1000, d = m[6]*X + m[7]*Y + 1;
+    return [(m[0]*X + m[1]*Y + m[2]) / d, (m[3]*X + m[4]*Y + m[5]) / d];
+  }
+  function sample(img, x, y) {
+    const { px, w, h } = img;
+    x -= 0.5; y -= 0.5;
+    if (x < 0 || y < 0 || x >= w-1 || y >= h-1) return 255;
+    const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, i = y0*w + x0;
+    return (px[i]*(1-fx) + px[i+1]*fx)*(1-fy) + (px[i+w]*(1-fx) + px[i+w+1]*fx)*fy;
+  }
+
+  const CORNERS = [TPL.big[0], TPL.big[1], TPL.big[5], TPL.big[4]];   // TL TR BR BL
+  const OTHERS = [TPL.big[2], TPL.big[3], ...TPL.small];
+
+  function barScore(img, m, size) {
+    const bars = TPL.bars[size], vals = [];
+    for (let y = 1345; y <= 1740; y += 4) {
+      const edge = bars.some(([c, h]) => Math.abs(Math.abs(y - c) - h/2) < 2.5);
+      if (edge) continue;
+      const [u, v] = project(m, 430, y);
+      vals.push([sample(img, u, v), bars.some(([c, h]) => Math.abs(y - c) < h/2)]);
+    }
+    const lo = Math.min(...vals.map(v => v[0])), hi = Math.max(...vals.map(v => v[0]));
+    if (hi - lo < 50) return 0;
+    const th = (lo + hi) / 2;
+    return vals.filter(([g, d]) => (g < th) === d).length / vals.length;
+  }
+
+  function locate(img, cands) {
+    if (cands.length < 8) return { seen: cands.length };
+    const diag = Math.hypot(img.w, img.h);
+    const ext = [p => -p.x - p.y, p => p.x - p.y, p => p.x + p.y, p => p.y - p.x]
+      .map(f => [...cands].sort((a, b) => f(b) - f(a)).slice(0, 5));
+    let best = null;
+    for (const a of ext[0]) for (const b of ext[1]) for (const c of ext[2]) for (const d of ext[3]) {
+      const quad = [a, b, c, d];
+      if (new Set(quad).size < 4) continue;
+      const areas = quad.map(p => p.n); if (Math.max(...areas) > Math.min(...areas) * 3.5) continue;
+      let convex = true;
+      for (let i = 0; i < 4; i++) {
+        const p = quad[i], q = quad[(i+1)%4], r = quad[(i+2)%4];
+        if ((q.x-p.x)*(r.y-q.y) - (q.y-p.y)*(r.x-q.x) <= 0) { convex = false; break; }
+      }
+      if (!convex || Math.hypot(a.x-c.x, a.y-c.y) < diag * 0.2) continue;
+      for (let rot = 0; rot < 4; rot++) {
+        const pts = CORNERS.map((_, i) => [quad[(i+rot)%4].x, quad[(i+rot)%4].y]);
+        const m = homography(CORNERS, pts); if (!m) continue;
+        const tl = project(m, 430, 513), tr = project(m, 1425, 513);
+        const tol = Math.hypot(tr[0]-tl[0], tr[1]-tl[1]) * 0.035;
+        const found = [];
+        for (const t of OTHERS) {
+          const [u, v] = project(m, t[0], t[1]);
+          let hit = null, hd = tol;
+          for (const k of cands) { const dd = Math.hypot(k.x-u, k.y-v); if (dd < hd) { hd = dd; hit = k; } }
+          if (hit) found.push([t, [hit.x, hit.y]]);
+        }
+        if (found.length < 6) continue;
+        for (const size of [45, 25]) {
+          const bs = barScore(img, m, size);
+          if (bs < 0.82) continue;
+          const score = found.length * 10 + bs * 20 + Math.hypot(a.x-c.x, a.y-c.y) / diag;
+          if (!best || score > best.score) best = { score, size, bs, pairs: [...CORNERS.map((t, i) => [t, pts[i]]), ...found] };
+        }
+      }
+    }
+    if (!best) return { seen: cands.length };
+    /* 종이가 휘어도 맞도록 위/아래 구역을 따로 보정 */
+    const fit = list => homography(list.map(p => p[0]), list.map(p => p[1]));
+    const all = fit(best.pairs);
+    const top = best.pairs.filter(p => p[0][1] < 1210), bot = best.pairs.filter(p => p[0][1] > 1190);
+    const mt = top.length >= 6 ? fit(top) : all, mb = bot.length >= 6 ? fit(bot) : all;
+    const map = (x, y) => project(y < 1200 ? mt : mb, x, y);
+    return { ok: true, size: best.size, map, found: best.pairs.length, pts: best.pairs.map(p => p[1]) };
+  }
+
+  function detect(img) {
+    let last = { seen: 0 };
+    for (const ratio of [0.72, 0.6, 0.84]) {
+      const r = locate(img, squares(img, ratio));
+      if (r.ok) return r;
+      if (r.seen > last.seen) last = r;
+      if (img.live) break;
+    }
+    return last;
+  }
+
+  /* 동그라미 하나에서 진한 픽셀 비율 */
+  function fillOf(img, map, x, y) {
+    const R = TPL.R, around = [], inner = [];
+    for (let dy = -30; dy <= 30; dy += 6) for (let dx = -23; dx <= 23; dx += 4.6) { const [u, v] = map(x+dx, y+dy); around.push(sample(img, u, v)); }
+    around.sort((a, b) => a - b);
+    const paper = around[Math.floor(around.length * 0.88)];
+    const rr = R * 0.74;
+    for (let dy = -rr; dy <= rr; dy += rr/5) for (let dx = -rr; dx <= rr; dx += rr/5) {
+      if (dx*dx + dy*dy > rr*rr) continue;
+      const [u, v] = map(x+dx, y+dy); inner.push(sample(img, u, v));
+    }
+    return inner.filter(v => v < paper * 0.66).length / inner.length;
+  }
+  function pick(fills, base) {
+    const s = fills.map(f => f - base), max = Math.max(...s);
+    const marks = []; s.forEach((v, i) => { if (v > 0.3 && v >= max * 0.55) marks.push(i); });
+    return { marks, faint: s.some((v, i) => v > 0.14 && !marks.includes(i)) };
+  }
+  function read(img, loc) {
+    const { map, size } = loc;
+    const q = TPL.q.slice(0, size).map(it => it.x.map(x => fillOf(img, map, x, it.y)));
+    const id = TPL.idX.map(x => TPL.idY.map(y => fillOf(img, map, x, y)));
+    const flat = q.flat().sort((a, b) => a - b), base = flat[Math.floor(flat.length * 0.3)];
+    const marks = [], faint = [];
+    q.forEach((f, i) => { const p = pick(f, base); marks.push(p.marks.map(c => c+1)); if (p.faint) faint.push(i+1); });
+    while (marks.length < 45) marks.push([]);
+    let sid = '';
+    for (const col of id) {
+      const med = [...col].sort((a, b) => a - b)[4];
+      const p = pick(col, med);
+      sid += p.marks.length === 1 ? p.marks[0] : p.marks.length ? '?' : '_';
+    }
+    return { marks, faint, sid: /^_+$/.test(sid) ? '' : sid.replace(/_/g, '') };
+  }
+
+  /* 보정된 답안지 이미지 (템플릿 좌표 그대로) */
+  function warp(src, loc, outW = 1100) {
+    const sw = src.width, sh = src.height;
+    const sd = src.getContext('2d').getImageData(0, 0, sw, sh).data;
+    const k = outW / TPL.W, outH = Math.round(TPL.H * k);
+    const c = document.createElement('canvas'); c.width = outW; c.height = outH;
+    const g = c.getContext('2d'), o = g.createImageData(outW, outH), od = o.data;
+    for (let y = 0; y < outH; y++) for (let x = 0; x < outW; x++) {
+      const [u, v] = loc.map(x / k, y / k), i = (y*outW + x) * 4;
+      const xi = Math.round(u - 0.5), yi = Math.round(v - 0.5);
+      if (xi < 0 || yi < 0 || xi >= sw || yi >= sh) { od[i] = od[i+1] = od[i+2] = 255; }
+      else { const j = (yi*sw + xi) * 4; od[i] = sd[j]; od[i+1] = sd[j+1]; od[i+2] = sd[j+2]; }
+      od[i+3] = 255;
+    }
+    g.putImageData(o, 0, 0);
+    return c;
+  }
+  function crop(sheet, box) {
+    const k = sheet.width / TPL.W, [x, y, w, h] = box;
+    const c = document.createElement('canvas'); c.width = Math.round(w*k); c.height = Math.round(h*k);
+    c.getContext('2d').drawImage(sheet, x*k, y*k, w*k, h*k, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.8);
+  }
+
+  /* 정답 표시와 점수를 얹은 결과 이미지 */
+  function annotate(sheet, quiz, paper, logoImg) {
+    const c = document.createElement('canvas'); c.width = sheet.width; c.height = sheet.height;
+    const g = c.getContext('2d'); g.drawImage(sheet, 0, 0);
+    const k = sheet.width / TPL.W; g.scale(k, k);
+    const res = grade(quiz, paper.marks);
+    const ring = (x, y, color, width = 6) => { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.arc(x, y, TPL.R + 4, 0, 7); g.stroke(); };
+    quiz.key.forEach((it, i) => {
+      const r = res.items[i], q = TPL.q[i]; if (!r || !q) return;
+      const m = paper.marks[i] || [];
+      if (r.ok) (m.length ? m : it.ans).forEach(a => ring(q.x[a-1], q.y, '#0a9d4a'));
+      else {
+        m.forEach(a => ring(q.x[a-1], q.y, '#e02424'));
+        it.ans.forEach(a => { g.fillStyle = 'rgba(30,110,255,.42)'; g.beginPath(); g.arc(q.x[a-1], q.y, TPL.R, 0, 7); g.fill(); });
+        g.strokeStyle = '#e02424'; g.lineWidth = 4; g.beginPath();
+        g.moveTo(TPL.labelX[q.col]-44, q.y-18); g.lineTo(TPL.labelX[q.col]+4, q.y+16); g.stroke();
+      }
+    });
+    if (logoImg) { g.fillStyle = '#fff'; g.fillRect(1590, 85, 122, 260); g.drawImage(logoImg, 1595, 90, 112, 250); }
+    g.fillStyle = '#fff'; g.fillRect(130, 1950, 1595, 330);
+    g.strokeStyle = '#c62828'; g.lineWidth = 6; g.strokeRect(250, 1975, 1355, 270);
+    g.fillStyle = '#c62828'; g.textAlign = 'center'; g.font = 'bold 110px "Malgun Gothic",sans-serif';
+    g.fillText(`${res.score}점 / ${res.total}점`, 927, 2100);
+    g.fillStyle = '#111'; g.font = '46px "Malgun Gothic",sans-serif';
+    g.fillText(`${quiz.name}   ${paper.name || '이름 미지정'}${paper.sid ? ' (' + paper.sid + ')' : ''}`, 927, 2175);
+    g.fillText(`맞은 문항 ${res.correct}/${res.count}   채점 ${new Date(paper.ts).toLocaleString('ko-KR')}`, 927, 2228);
+    return c;
+  }
+
+  return { toGray, detect, read, warp, crop, annotate };
+})();
+
+/* 화면과 데이터. 모든 기록은 이 기기의 브라우저(IndexedDB)에만 저장된다 */
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const S = { classes: [], students: [], quizzes: [], papers: [] };
+const cfg = Object.assign({ autoSave: true, sound: true }, JSON.parse(localStorage.getItem('omr-cfg') || '{}'));
+const saveCfg = () => localStorage.setItem('omr-cfg', JSON.stringify(cfg));
+
+/* ---------- 저장소 ---------- */
+let db;
+const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+async function openDB() {
+  const r = indexedDB.open('sejong-omr', 1);
+  r.onupgradeneeded = () => ['classes','students','quizzes','papers','images'].forEach(n => r.result.createObjectStore(n, { keyPath: 'id' }));
+  db = await req(r);
+  for (const n of Object.keys(S)) S[n] = await req(db.transaction(n).objectStore(n).getAll());
+  if (!S.classes.length && !localStorage.getItem('omr-init')) {
+    for (const [i, name] of ['고3 세종반','고2 세종반','고1 세종반','중3 세종반','중2 세종반'].entries()) await put('classes', { id: 'c' + i, name });
+    localStorage.setItem('omr-init', '1');
+  }
+}
+const tx = (n, fn) => new Promise((ok, no) => { const t = db.transaction(n, 'readwrite'); fn(t.objectStore(n)); t.oncomplete = () => ok(); t.onerror = t.onabort = () => no(t.error); });
+async function put(n, o) {
+  await tx(n, s => s.put(o));
+  if (S[n]) { const i = S[n].findIndex(x => x.id === o.id); if (i < 0) S[n].push(o); else S[n][i] = o; }
+}
+async function del(n, id) { await tx(n, s => s.delete(id)); if (S[n]) S[n] = S[n].filter(x => x.id !== id); }
+const getImage = id => req(db.transaction('images').objectStore('images').get(id));
+
+const byId = (n, id) => S[n].find(x => x.id === id);
+const className = id => byId('classes', id)?.name || '학급 없음';
+const papersOf = qid => S.papers.filter(p => p.quizId === qid);
+const sortedClasses = () => [...S.classes].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+const classOptions = sel => `<option value="">학급 없음</option>` + sortedClasses().map(c => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+const gradedCount = q => q.key.filter(isGraded).length;
+const totalPts = q => q.key.reduce((a, it) => a + (isGraded(it) ? it.pts : 0), 0);
+
+/* ---------- 공통 UI ---------- */
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2600); }
+function dialog(title, body, onOk, okLabel = '저장') {
+  const d = $('#dlg');
+  d.innerHTML = `<form method="dialog"><h3>${esc(title)}</h3>${body}<div class="row end"><button value="cancel" formnovalidate>취소</button>${onOk ? `<button value="ok" class="primary">${okLabel}</button>` : ''}</div></form>`;
+  d.onclose = () => { if (d.returnValue === 'ok' && onOk) onOk(d); };
+  d.returnValue = ''; d.showModal();
+}
+const confirmBox = (msg, fn, label = '삭제') => dialog('확인', `<p>${esc(msg)}</p>`, fn, label);
+function download(name, blob) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name.replace(/[\\/:*?"<>|]/g, '_');
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+function csv(name, rows) {
+  const cell = v => { let s = String(v ?? ''); if (/^[=+@]/.test(s) || /^-[^\d]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  download(name, new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+}
+function parseCSV(text) {
+  const rows = []; let row = [], v = '', q = false; text = text.replace(/^\ufeff/, '');
+  const sep = text.split('\n')[0].includes('\t') ? '\t' : ',';
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i+1] === '"') { v += '"'; i++; } else q = false; } else v += c; }
+    else if (c === '"') q = true;
+    else if (c === sep) { row.push(v.trim()); v = ''; }
+    else if (c === '\n') { row.push(v.trim()); rows.push(row); row = []; v = ''; }
+    else if (c !== '\r') v += c;
+  }
+  if (v || row.length) { row.push(v.trim()); rows.push(row); }
+  return rows.filter(r => r.some(Boolean));
+}
+/* 압축 없는 ZIP */
+const CRC = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  const head = (len, list) => { const b = new DataView(new ArrayBuffer(len)); let p = 0; for (const [n, v] of list) { n === 2 ? b.setUint16(p, v, true) : b.setUint32(p, v, true); p += n; } return new Uint8Array(b.buffer); };
+  for (const f of files) {
+    const name = enc.encode(f.name); let c = 0xffffffff; for (const x of f.data) c = CRC[(c ^ x) & 255] ^ (c >>> 8); c = (c ^ 0xffffffff) >>> 0;
+    const common = [[2,20],[2,0x0800],[2,0],[2,0],[2,0x21],[4,c],[4,f.data.length],[4,f.data.length],[2,name.length],[2,0]];
+    parts.push(head(30, [[4,0x04034b50], ...common]), name, f.data);
+    cen.push(head(46, [[4,0x02014b50],[2,20], ...common, [2,0],[2,0],[2,0],[4,0],[4,off]]), name);
+    off += 30 + name.length + f.data.length;
+  }
+  const size = cen.reduce((a, b) => a + b.length, 0);
+  return new Blob([...parts, ...cen, head(22, [[4,0x06054b50],[2,0],[2,0],[2,files.length],[2,files.length],[4,size],[4,off],[2,0]])], { type: 'application/zip' });
+}
+function printPages(pages, landscape) {
+  $('#print').innerHTML = pages.join('');
+  $('#pagecss').textContent = `@page{size:A4 ${landscape ? 'landscape' : 'portrait'};margin:0}`;
+  setTimeout(() => window.print(), 250);
+}
+const logoImg = new Image(); if (typeof LOGO !== 'undefined') logoImg.src = LOGO;
+const logoTag = () => typeof LOGO !== 'undefined' ? `<img class="plogo" src="${LOGO}" alt="">` : '';
+
+/* ---------- 라우터 ---------- */
+let cleanup = null;
+function go(h) { if (location.hash === h) route(); else location.hash = h; }
+async function route() {
+  if (cleanup) { cleanup(); cleanup = null; }
+  const [, page = '', id, tab] = location.hash.split('/');
+  const views = { '': home, quizzes, quiz: quizView, scan: scanView, paper: paperView, students: studentsView, student: studentView, gradebook: gradebookView, sheets: sheetsView, settings: settingsView };
+  $('#app').innerHTML = '';
+  window.scrollTo(0, 0);
+  $$('nav a').forEach(a => a.classList.toggle('on', a.dataset.p === page || (page === 'quiz' && a.dataset.p === 'quizzes')));
+  await (views[page] || home)(id, tab);
+}
+
+/* ---------- 첫 화면 ---------- */
+function home() {
+  const active = S.quizzes.filter(q => !q.archived).length;
+  $('#app').innerHTML = `<div class="tiles">
+    <a class="tile main" href="#/quizzes"><b>퀴즈</b><span>진행 중 ${active}개 · 정답 입력, 채점, 분석</span></a>
+    <a class="tile" href="#/students"><b>학생 · 학급</b><span>학생 ${S.students.length}명 · 성적부</span></a>
+    <a class="tile" href="#/sheets"><b>답안지</b><span>45문항 · 25문항 인쇄</span></a>
+    <a class="tile" href="#/settings"><b>설정 · 백업</b><span>채점지 ${S.papers.length}장 저장됨</span></a>
+  </div>`;
+}
+
+/* ---------- 퀴즈 목록 ---------- */
+const listState = { q: '', cls: '', archived: false };
+function quizzes() {
+  $('#app').innerHTML = `<div class="row head"><h2>${listState.archived ? '보관한 퀴즈' : '진행하는 퀴즈'}</h2><span class="grow"></span>
+    <button id="arch">${listState.archived ? '진행 중 보기' : '보관함'}</button><button class="primary" id="new">+ 새 퀴즈</button></div>
+    <div class="row"><input id="search" type="search" placeholder="퀴즈 이름 검색" value="${esc(listState.q)}"><select id="fcls">${classOptions(listState.cls).replace('학급 없음', '전체 학급')}</select></div>
+    <div id="list" class="cards"></div>`;
+  const draw = () => {
+    const list = S.quizzes.filter(q => !!q.archived === listState.archived && (!listState.cls || q.classId === listState.cls) && q.name.toLowerCase().includes(listState.q.toLowerCase()))
+      .sort((a, b) => (b.date + b.name).localeCompare(a.date + a.name, 'ko', { numeric: true }));
+    $('#list').innerHTML = list.map(q => {
+      const ps = papersOf(q.id), n = gradedCount(q);
+      const avg = ps.length ? (ps.reduce((a, p) => a + grade(q, p.marks).score, 0) / ps.length).toFixed(1) : null;
+      return `<a class="card" href="#/quiz/${q.id}"><b>${esc(q.name)}</b><span>${esc(className(q.classId))} · ${q.date} · ${q.sheet}문항 답안지</span>
+        <span><em class="${n ? 'ok' : 'warn'}">${n ? `정답 ${n}문항 · ${totalPts(q)}점` : '정답 미입력'}</em> <em>채점 ${ps.length}장${avg ? ` · 평균 ${avg}` : ''}</em></span></a>`;
+    }).join('') || `<p class="empty">퀴즈가 없습니다. '새 퀴즈'를 눌러 만드세요.</p>`;
+  };
+  draw();
+  $('#search').oninput = e => { listState.q = e.target.value; draw(); };
+  $('#fcls').onchange = e => { listState.cls = e.target.value; draw(); };
+  $('#arch').onclick = () => { listState.archived = !listState.archived; quizzes(); };
+  $('#new').onclick = () => quizDialog();
+}
+function quizDialog(quiz) {
+  const q = quiz || { name: '', classId: listState.cls, date: today(), sheet: 45 };
+  dialog(quiz ? '퀴즈 수정' : '새 퀴즈', `
+    <label>퀴즈 이름<input name="name" required value="${esc(q.name)}" placeholder="예: 고3 실전모의고사 4회"></label>
+    <label>학급<select name="cls">${classOptions(q.classId)}</select></label>
+    <label>날짜<input name="date" type="date" value="${q.date}"></label>
+    <label>답안지<select name="sheet"><option value="45" ${q.sheet === 45 ? 'selected' : ''}>45문항</option><option value="25" ${q.sheet === 25 ? 'selected' : ''}>25문항</option></select></label>`,
+  async d => {
+    const f = n => $(`[name=${n}]`, d).value;
+    const sheet = +f('sheet');
+    const o = quiz || { id: uid(), key: [] };
+    Object.assign(o, { name: f('name').trim(), classId: f('cls'), date: f('date') || today(), sheet });
+    o.key = Array.from({ length: sheet }, (_, i) => o.key[i] || blankItem());
+    await put('quizzes', o);
+    go(`#/quiz/${o.id}/key`); toast('저장했습니다');
+  });
+}
+
+/* ---------- 퀴즈 상세 ---------- */
+function quizView(id, tab = 'key') {
+  const quiz = byId('quizzes', id); if (!quiz) return go('#/quizzes');
+  const ps = papersOf(id);
+  $('#app').innerHTML = `<div class="row head"><a href="#/quizzes" class="back">‹ 퀴즈</a><h2>${esc(quiz.name)}</h2><span class="grow"></span><a class="btn scanbtn" href="#/scan/${id}">채점</a></div>
+    <p class="sub">${esc(className(quiz.classId))} · ${quiz.date} · ${quiz.sheet}문항</p>
+    <div class="row tools"><button id="psheet">답안지 인쇄</button><button id="pkey">정답표 인쇄</button><button id="edit">정보 수정</button><button id="copy">복사</button><button id="archive">${quiz.archived ? '보관 해제' : '보관'}</button><button id="remove" class="danger">삭제</button></div>
+    <div class="tabs"><a href="#/quiz/${id}/key" class="${tab === 'key' ? 'on' : ''}">정답 입력</a><a href="#/quiz/${id}/results" class="${tab === 'results' ? 'on' : ''}">채점 결과 (${ps.length})</a><a href="#/quiz/${id}/stats" class="${tab === 'stats' ? 'on' : ''}">분석</a></div>
+    <div id="tab"></div>`;
+  $('#edit').onclick = () => quizDialog(quiz);
+  $('#copy').onclick = async () => { const o = structuredClone(quiz); Object.assign(o, { id: uid(), name: quiz.name + ' (복사)', date: today(), archived: false }); await put('quizzes', o); go(`#/quiz/${o.id}`); };
+  $('#archive').onclick = async () => { quiz.archived = !quiz.archived; await put('quizzes', quiz); toast(quiz.archived ? '보관했습니다' : '보관을 해제했습니다'); go('#/quizzes'); };
+  $('#remove').onclick = () => confirmBox(`'${quiz.name}' 퀴즈와 채점지 ${ps.length}장을 삭제합니다.`, async () => {
+    for (const p of papersOf(id)) { await del('papers', p.id); await del('images', p.id); }
+    await del('quizzes', id); go('#/quizzes');
+  });
+  $('#psheet').onclick = () => printDialog(quiz);
+  $('#pkey').onclick = () => printPages([`<div class="pg">${sheetSVG(quiz.sheet, { title: quiz.name + ' 정답표 (총 ' + totalPts(quiz) + '점)', marks: quiz.key.map(k => k.ans), points: quiz.key.map(k => k.pts) })}</div>`]);
+  ({ key: keyTab, results: resultsTab, stats: statsTab })[tab]?.(quiz);
+}
+
+function keyTab(quiz) {
+  const box = $('#tab');
+  box.innerHTML = `<div class="panel">
+      <div class="quick"><label>정답 한 번에 입력<input id="qa" inputmode="numeric" placeholder="1번부터 차례로: 15243 21453 ... (0은 건너뜀)"></label>
+      <label>3점 문항 번호<input id="q3" inputmode="decimal" placeholder="예: 3, 8, 12, 34" value="${quiz.key.map((k, i) => k.pts === 3 ? i+1 : 0).filter(Boolean).join(', ')}"></label>
+      <label>영역 태그<input id="qt" placeholder="예: 1-3 화법, 4-10 문법"></label></div>
+      <div class="row"><button id="apply" class="primary">적용</button><a class="btn" href="#/scan/${quiz.id}/key">정답 마킹한 답안지 스캔</a><button id="clear">전체 지우기</button><span class="grow"></span><strong id="sum"></strong></div>
+      <p class="hint">번호를 눌러 정답을 고르고, 점수 버튼으로 2점과 3점을 바꿉니다. 복수정답·전원정답·부분점수는 ⋯ 에서 설정합니다. 저장은 자동입니다.</p></div>
+    <div id="keys" class="keys" style="--rows:${Math.ceil(quiz.sheet / 2)}"></div>`;
+  const rowHTML = (it, i) => `<div class="kr ${isGraded(it) ? '' : 'todo'}" data-i="${i}"><b>${i+1}</b>
+      ${[1,2,3,4,5].map(c => `<button class="bub ${it.ans.includes(c) ? 'on' : ''}" data-c="${c}" aria-label="${i+1}번 ${c}">${c}</button>`).join('')}
+      <button class="pt ${it.pts === 3 ? 'three' : ''}">${it.pts}점</button><button class="more" title="${esc(it.tags)}">${it.bonus || Object.keys(it.partial || {}).length || it.ans.length > 1 || it.tags ? '●' : '⋯'}</button></div>`;
+  const sum = () => { $('#sum').textContent = `입력 ${gradedCount(quiz)}/${quiz.sheet}문항 · 총 ${totalPts(quiz)}점 (3점 ${quiz.key.filter(k => isGraded(k) && k.pts === 3).length}개)`; };
+  const draw = () => { $('#keys').innerHTML = quiz.key.map(rowHTML).join(''); sum(); };
+  const save = () => put('quizzes', quiz);
+  const redraw = i => { $(`.kr[data-i="${i}"]`).outerHTML = rowHTML(quiz.key[i], i); sum(); save(); };
+  draw();
+  $('#keys').onclick = e => {
+    const row = e.target.closest('.kr'); if (!row) return;
+    const i = +row.dataset.i, it = quiz.key[i];
+    if (e.target.matches('.bub')) { const c = +e.target.dataset.c; it.ans = it.ans.includes(c) ? it.ans.filter(a => a !== c) : [c]; redraw(i); }
+    else if (e.target.matches('.pt')) { it.pts = it.pts === 2 ? 3 : 2; redraw(i); $('#q3').value = quiz.key.map((k, n) => k.pts === 3 ? n+1 : 0).filter(Boolean).join(', '); }
+    else if (e.target.matches('.more')) itemDialog(it, i, () => redraw(i));
+  };
+  $('#keys').onkeydown = e => {
+    const row = e.target.closest('.kr'); if (!row || !/^[1-5]$/.test(e.key)) return;
+    const i = +row.dataset.i; quiz.key[i].ans = [+e.key]; redraw(i);
+    $(`.kr[data-i="${Math.min(i+1, quiz.sheet-1)}"] .bub[data-c="1"]`).focus();
+  };
+  $('#apply').onclick = async () => {
+    const digits = $('#qa').value.replace(/[\s,./]/g, '').replace(/[①②③④⑤]/g, c => '①②③④⑤'.indexOf(c) + 1);
+    if (/[^0-5\-]/.test(digits)) return toast('정답은 1~5 숫자만 입력해 주세요');
+    if (digits.length > quiz.sheet) return toast(`${digits.length}개를 입력했습니다. 이 답안지는 ${quiz.sheet}문항입니다`);
+    [...digits].forEach((d, i) => { if (d >= '1') quiz.key[i].ans = [+d]; });
+    const three = ($('#q3').value.match(/\d+/g) || []).map(Number);
+    quiz.key.forEach((it, i) => it.pts = three.includes(i+1) ? 3 : 2);
+    for (const m of $('#qt').value.matchAll(/(\d+)(?:\s*[-~]\s*(\d+))?\s+([^,\d][^,]*)/g))
+      for (let n = +m[1]; n <= +(m[2] || m[1]); n++) if (quiz.key[n-1]) quiz.key[n-1].tags = m[3].trim();
+    await save(); $('#qa').value = ''; draw(); toast('적용했습니다');
+  };
+  $('#clear').onclick = () => confirmBox('정답과 배점을 모두 지웁니다.', async () => { quiz.key = quiz.key.map(blankItem); await save(); keyTab(quiz); }, '지우기');
+}
+function itemDialog(it, i, done) {
+  dialog(`${i+1}번 상세 설정`, `
+    <fieldset><legend>정답으로 인정 (복수 선택 가능)</legend>${[1,2,3,4,5].map(c => `<label class="chk"><input type="checkbox" name="a" value="${c}" ${it.ans.includes(c) ? 'checked' : ''}>${c}</label>`).join('')}</fieldset>
+    <label class="chk"><input type="checkbox" name="bonus" ${it.bonus ? 'checked' : ''}>전원 정답 처리</label>
+    <fieldset><legend>부분 점수 (오답 번호에 점수 부여)</legend>${[1,2,3,4,5].map(c => `<label class="mini">${c}번<input type="number" min="0" max="3" step="0.5" name="p${c}" value="${it.partial?.[c] || ''}"></label>`).join('')}</fieldset>
+    <label>영역 태그<input name="tags" value="${esc(it.tags)}" placeholder="예: 문법"></label>`,
+  d => {
+    it.ans = $$('[name=a]:checked', d).map(x => +x.value);
+    it.bonus = $('[name=bonus]', d).checked;
+    it.partial = {}; for (let c = 1; c <= 5; c++) { const v = +$(`[name=p${c}]`, d).value; if (v > 0) it.partial[c] = v; }
+    it.tags = $('[name=tags]', d).value.trim(); done();
+  });
+}
+
+/* ---------- 채점 결과 ---------- */
+function flagsOf(quiz, p) {
+  const f = [], blank = [], multi = [];
+  quiz.key.forEach((it, i) => { if (!isGraded(it)) return; const n = (p.marks[i] || []).length; if (!n) blank.push(i+1); else if (n > 1) multi.push(i+1); });
+  if (blank.length) f.push('무응답 ' + blank.join(','));
+  if (multi.length) f.push('중복 ' + multi.join(','));
+  const faint = (p.faint || []).filter(n => isGraded(quiz.key[n-1] || blankItem()));
+  if (faint.length && !p.checked) f.push('흐림 ' + faint.join(','));
+  if (!p.name) f.push('이름 없음');
+  if (p.sid && papersOf(quiz.id).filter(x => x.sid === p.sid).length > 1) f.push('수험번호 중복');
+  return f;
+}
+function ranked(quiz) {
+  const list = papersOf(quiz.id).map(p => ({ p, r: grade(quiz, p.marks) })).sort((a, b) => b.r.score - a.r.score);
+  list.forEach((x, i) => { x.rank = i && list[i-1].r.score === x.r.score ? list[i-1].rank : i+1; });
+  return list;
+}
+function resultsTab(quiz) {
+  const list = ranked(quiz);
+  $('#tab').innerHTML = `<div class="row tools"><a class="btn primary" href="#/scan/${quiz.id}">채점 (스캔)</a><button id="c1">성적 CSV</button><button id="c2">전체 응답 CSV</button><button id="zipb">채점 이미지 ZIP</button><button id="rep">학생별 성적표 인쇄</button><button id="roster">반 성적 일람 인쇄</button></div>
+    ${list.length ? `<div class="scroll"><table><tr><th>석차</th><th>이름</th><th>수험번호</th><th>점수</th><th>정답률</th><th>맞음</th><th>확인 필요</th></tr>
+    ${list.map(({ p, r, rank }) => `<tr data-id="${p.id}" class="click"><td>${rank}</td><td>${p.name ? esc(p.name) : p.nameCrop ? `<img class="ncrop" src="${p.nameCrop}" alt="이름란">` : '미지정'}</td><td>${esc(p.sid)}</td><td><b>${r.score}</b>/${r.total}</td><td>${r.pct}%</td><td>${r.correct}/${r.count}</td><td class="flag">${esc(flagsOf(quiz, p).join(' · '))}</td></tr>`).join('')}</table></div>`
+    : '<p class="empty">아직 채점한 답안지가 없습니다.</p>'}`;
+  $$('tr.click').forEach(tr => tr.onclick = () => go('#/paper/' + tr.dataset.id));
+  $('#c1').onclick = () => csv(`${quiz.name}_성적.csv`, [['석차','수험번호','이름','학급','점수','만점','정답률(%)','맞은 문항','채점 시각'], ...list.map(({ p, r, rank }) => [rank, p.sid, p.name, className(quiz.classId), r.score, r.total, r.pct, r.correct, new Date(p.ts).toLocaleString('ko-KR')])]);
+  $('#c2').onclick = () => csv(`${quiz.name}_전체응답.csv`, [['수험번호','이름','점수', ...quiz.key.flatMap((_, i) => [`${i+1}번 응답`, `${i+1}번 정답`, `${i+1}번 득점`])],
+    ...list.map(({ p, r }) => [p.sid, p.name, r.score, ...quiz.key.flatMap((it, i) => [(p.marks[i] || []).join(''), it.ans.join('/'), r.items[i]?.pts ?? ''])])]);
+  $('#zipb').onclick = async () => {
+    if (!list.length) return toast('저장된 이미지가 없습니다');
+    toast('이미지를 모으는 중입니다');
+    const files = [], used = new Set();
+    for (const { p } of list) {
+      const blob = await paperImage(quiz, p); if (!blob) continue;
+      let name = paperFile(quiz, p); while (used.has(name)) name = name.replace(/\.jpg$/, '_.jpg'); used.add(name);
+      files.push({ name, data: new Uint8Array(await blob.arrayBuffer()) });
+    }
+    download(`${quiz.name}_채점이미지.zip`, zip(files));
+  };
+  $('#rep').onclick = () => list.length ? printPages(list.map(x => reportPage(quiz, x, list))) : toast('채점지가 없습니다');
+  $('#roster').onclick = () => printPages([`<div class="pg doc">${logoTag()}<h1>${esc(quiz.name)} 성적 일람</h1><p>${esc(className(quiz.classId))} · ${quiz.date} · 응시 ${list.length}명</p><table><tr><th>석차</th><th>이름</th><th>수험번호</th><th>점수</th><th>정답률</th></tr>${list.map(({ p, r, rank }) => `<tr><td>${rank}</td><td>${esc(p.name) || '미지정'}</td><td>${esc(p.sid)}</td><td>${r.score}/${r.total}</td><td>${r.pct}%</td></tr>`).join('')}</table></div>`]);
+}
+function reportPage(quiz, { p, r, rank }, list) {
+  const st = itemStats(quiz);
+  const wrong = quiz.key.map((it, i) => ({ it, i, r: r.items[i] })).filter(x => x.r && !x.r.ok);
+  const avg = list.reduce((a, x) => a + x.r.score, 0) / list.length;
+  const tags = tagStats(quiz, [p]);
+  return `<div class="pg doc">${logoTag()}<h1>${esc(quiz.name)} 성적표</h1><p>${esc(className(quiz.classId))} · ${quiz.date}</p>
+    <h2>${esc(p.name) || '이름 미지정'} ${p.sid ? '(' + esc(p.sid) + ')' : ''}</h2>
+    <p class="big">${r.score}점 / ${r.total}점 · 석차 ${rank}/${list.length} · 반 평균 ${avg.toFixed(1)}점</p>
+    ${tags.length ? `<h3>영역별 득점률</h3><table><tr>${tags.map(t => `<th>${esc(t.tag)}</th>`).join('')}</tr><tr>${tags.map(t => `<td>${t.pct}%</td>`).join('')}</tr></table>` : ''}
+    <h3>틀린 문항 (${wrong.length}개)</h3><table><tr><th>번호</th><th>내 답</th><th>정답</th><th>배점</th><th>반 정답률</th><th>영역</th></tr>
+    ${wrong.map(({ it, i }) => `<tr><td>${i+1}</td><td>${(p.marks[i] || []).join(', ') || '-'}</td><td>${it.ans.join(', ')}</td><td>${it.pts}</td><td>${st[i].rate}%</td><td>${esc(it.tags)}</td></tr>`).join('')}</table></div>`;
+}
+
+/* ---------- 분석 ---------- */
+function itemStats(quiz) {
+  const ps = papersOf(quiz.id), res = ps.map(p => grade(quiz, p.marks)), n = ps.length;
+  const mean = res.reduce((a, r) => a + r.score, 0) / (n || 1);
+  const sd = Math.sqrt(res.reduce((a, r) => a + (r.score - mean) ** 2, 0) / (n || 1));
+  return quiz.key.map((it, i) => {
+    if (!isGraded(it)) return null;
+    const ok = res.map(r => r.items[i].ok), c = ok.filter(Boolean).length, p = c / (n || 1);
+    let disc = null;
+    if (c && c < n && sd) {
+      const m = flag => { const a = res.filter((_, k) => ok[k] === flag); return a.reduce((s, r) => s + r.score, 0) / a.length; };
+      disc = (m(true) - m(false)) / sd * Math.sqrt(p * (1-p));
+    }
+    const dist = [0,0,0,0,0]; let blank = 0, multi = 0;
+    ps.forEach(x => { const mk = x.marks[i] || []; if (!mk.length) blank++; else if (mk.length > 1) multi++; else dist[mk[0]-1]++; });
+    return { i, correct: c, rate: Math.round(p * 100), disc, dist, blank, multi };
+  });
+}
+function tagStats(quiz, ps) {
+  const m = {};
+  ps.forEach(p => { const r = grade(quiz, p.marks); quiz.key.forEach((it, i) => { if (!it.tags || !r.items[i]) return; const t = m[it.tags] ??= { got: 0, max: 0, n: new Set() }; t.got += r.items[i].pts; t.max += it.pts; t.n.add(i+1); }); });
+  return Object.entries(m).map(([tag, t]) => ({ tag, pct: Math.round(t.got / t.max * 100), qs: [...t.n] }));
+}
+function statsTab(quiz) {
+  const ps = papersOf(quiz.id);
+  if (!ps.length) { $('#tab').innerHTML = '<p class="empty">채점한 답안지가 생기면 분석이 표시됩니다.</p>'; return; }
+  const sc = ps.map(p => grade(quiz, p.marks).score).sort((a, b) => a - b), n = sc.length, total = totalPts(quiz);
+  const mean = sc.reduce((a, b) => a + b, 0) / n, med = (sc[Math.floor((n-1)/2)] + sc[Math.ceil((n-1)/2)]) / 2;
+  const sd = Math.sqrt(sc.reduce((a, b) => a + (b-mean) ** 2, 0) / n);
+  const bins = Array(10).fill(0); sc.forEach(s => bins[Math.min(9, Math.floor(s / (total || 1) * 10))]++);
+  const top = Math.max(...bins), st = itemStats(quiz).filter(Boolean), tags = tagStats(quiz, ps);
+  const hard = [...st].sort((a, b) => a.rate - b.rate).slice(0, 10);
+  $('#tab').innerHTML = `<div class="stats">${[['응시', n + '명'], ['평균', mean.toFixed(1)], ['중앙값', med], ['최고', sc[n-1]], ['최저', sc[0]], ['표준편차', sd.toFixed(1)]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+    <h3>점수 분포 (득점률)</h3><div class="hist">${bins.map((b, i) => `<div><i style="height:${b / top * 100}%"></i><b>${b || ''}</b><span>${i*10}~</span></div>`).join('')}</div>
+    <h3>많이 틀린 문항</h3><p class="chips">${hard.map(s => `<em class="warn">${s.i+1}번 ${s.rate}%</em>`).join(' ')}</p>
+    ${tags.length ? `<h3>영역(태그)별 득점률</h3><div class="scroll"><table><tr><th>영역</th><th>문항</th><th>득점률</th></tr>${tags.map(t => `<tr><td>${esc(t.tag)}</td><td>${t.qs.join(', ')}</td><td>${t.pct}%</td></tr>`).join('')}</table></div>` : ''}
+    <div class="row head"><h3>문항 분석</h3><span class="grow"></span><button id="c3">문항 분석 CSV</button></div>
+    <div class="scroll"><table class="items"><tr><th>번호</th><th>정답</th><th>정답률</th><th>변별도</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>무응답</th><th>중복</th></tr>
+    ${st.map(s => `<tr class="${s.rate < 40 ? 'hard' : ''}"><td>${s.i+1}</td><td>${quiz.key[s.i].ans.join(',') || '전원'}</td><td>${s.rate}%</td><td>${s.disc === null ? '-' : s.disc.toFixed(2)}</td>${s.dist.map((d, c) => `<td class="${quiz.key[s.i].ans.includes(c+1) ? 'key' : ''}">${d ? Math.round(d / n * 100) + '%' : ''}</td>`).join('')}<td>${s.blank || ''}</td><td>${s.multi || ''}</td></tr>`).join('')}</table></div>
+    <p class="hint">변별도는 문항 정오와 총점의 상관계수입니다. 0.3 이상이면 상위권과 하위권을 잘 가르는 문항입니다.</p>`;
+  $('#c3').onclick = () => csv(`${quiz.name}_문항분석.csv`, [['번호','정답','배점','정답자','정답률(%)','변별도','1번','2번','3번','4번','5번','무응답','중복','영역'],
+    ...st.map(s => [s.i+1, quiz.key[s.i].ans.join('/'), quiz.key[s.i].pts, s.correct, s.rate, s.disc?.toFixed(3) ?? '', ...s.dist, s.blank, s.multi, quiz.key[s.i].tags])]);
+}
+
+/* ---------- 스캔 ---------- */
+function matchStudent(quiz, sid) {
+  if (!sid) return null;
+  const norm = s => String(s).replace(/^0+/, '');
+  const hits = S.students.filter(s => s.sid && norm(s.sid) === norm(sid));
+  return hits.find(s => s.classId === quiz.classId) || hits[0] || null;
+}
+const paperFile = (quiz, p) => `${quiz.name}_${p.sid || '번호없음'}_${p.name || '이름미지정'}_${grade(quiz, p.marks).score}점.jpg`.replace(/[\\/:*?"<>|]/g, '_');
+async function paperImage(quiz, p) {
+  const rec = await getImage(p.id); if (!rec) return null;
+  const bmp = await createImageBitmap(rec.blob);
+  const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0);
+  const out = OMR.annotate(c, quiz, p, logoImg.complete && logoImg.naturalWidth ? logoImg : null);
+  return new Promise(ok => out.toBlob(ok, 'image/jpeg', 0.86));
+}
+/* 사진 한 장 인식. 성공하면 {loc, data, full} */
+function analyze(source) {
+  const full = OMR.toGray(source, 2000);
+  const small = OMR.toGray(full.canvas, 1100);
+  const loc = OMR.detect(small);
+  if (!loc.ok) return { ok: false, seen: loc.seen };
+  const k = full.w / small.w, m = loc.map;
+  loc.map = (x, y) => { const [u, v] = m(x, y); return [u*k, v*k]; };
+  return { ok: true, loc, full, data: OMR.read(full, loc) };
+}
+let audio;
+function beep(ok = true) {
+  if (!cfg.sound) return;
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = ok ? 1100 : 300; g.gain.value = 0.15;
+    o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + 0.12);
+  } catch (e) { /* 소리를 낼 수 없는 환경 */ }
+  navigator.vibrate?.(ok ? 80 : [60, 60, 60]);
+}
+async function savePaper(quiz, res) {
+  const { data, loc, full } = res;
+  const same = papersOf(quiz.id).find(p => p.sid === data.sid && JSON.stringify(p.marks) === JSON.stringify(data.marks));
+  if (same) return { paper: same, dup: true };
+  const sheet = OMR.warp(full.canvas, loc);
+  const st = matchStudent(quiz, data.sid);
+  const paper = { id: uid(), quizId: quiz.id, sid: data.sid, studentId: st?.id || '', name: st?.name || '', marks: data.marks, faint: data.faint, ts: Date.now(), nameCrop: OMR.crop(sheet, TPL.nameBox) };
+  const blob = await new Promise(ok => sheet.toBlob(ok, 'image/jpeg', 0.85));
+  await put('images', { id: paper.id, blob });
+  await put('papers', paper);
+  if (cfg.autoSave) download(paperFile(quiz, paper), await paperImage(quiz, paper));
+  return { paper, dup: false };
+}
+async function scanView(id, mode) {
+  const quiz = byId('quizzes', id); if (!quiz) return go('#/quizzes');
+  const keyMode = mode === 'key';
+  if (!keyMode && !gradedCount(quiz)) { toast('먼저 정답을 입력해 주세요'); return go(`#/quiz/${id}/key`); }
+  $('#app').innerHTML = `<div class="scanner">
+    <div class="scanbar"><a href="#/quiz/${id}/${keyMode ? 'key' : 'results'}">‹ 닫기</a><b>${keyMode ? '정답지 스캔' : esc(quiz.name)}</b><span id="count"></span></div>
+    <div class="view"><video id="video" playsinline muted></video><canvas id="overlay"></canvas><div id="msg">카메라를 준비하는 중입니다</div></div>
+    <div id="result" class="result" hidden></div>
+    <div class="scanfoot"><label class="btn">사진·PDF 파일로 채점<input id="files" type="file" accept="image/*,application/pdf" multiple hidden></label><button id="shot">지금 촬영</button><button id="torch" hidden>손전등</button></div></div>`;
+  const video = $('#video'), overlay = $('#overlay'), msg = $('#msg');
+  let stream = null, timer = null, stopped = false, prev = null, stable = 0, lastSig = null, away = 0, busy = false, hold = 0;
+  const count = () => { if (!keyMode) $('#count').textContent = `${papersOf(id).length}장`; }; count();
+  cleanup = () => { stopped = true; clearTimeout(timer); stream?.getTracks().forEach(t => t.stop()); };
+
+  async function accept(res, silent) {
+    if (res.loc.size !== quiz.sheet) { msg.textContent = `${res.loc.size}문항 답안지입니다. 이 퀴즈는 ${quiz.sheet}문항입니다`; if (!silent) beep(false); return false; }
+    const marked = res.data.marks.filter(m => m.length).length;
+    if (!marked) { msg.textContent = '칠한 답이 없습니다'; return false; }
+    if (keyMode) {
+      stopped = true; beep();
+      res.data.marks.slice(0, quiz.sheet).forEach((m, i) => { if (m.length) quiz.key[i].ans = m; });
+      await put('quizzes', quiz); toast(`정답 ${marked}문항을 읽었습니다. 배점을 확인해 주세요`); go(`#/quiz/${id}/key`); return true;
+    }
+    const { paper, dup } = await savePaper(quiz, res);
+    beep(!dup); count(); showResult(paper, dup);
+    return true;
+  }
+  function showResult(p, dup) {
+    const r = grade(quiz, p.marks), flags = flagsOf(quiz, p), box = $('#result');
+    box.hidden = false;
+    box.innerHTML = `<div class="score">${r.score}<small>/${r.total}</small></div><div class="who"><b>${esc(p.name) || (p.nameCrop ? `<img class="ncrop" src="${p.nameCrop}" alt="이름란">` : '이름 미지정')}</b><span>${p.sid ? '수험번호 ' + esc(p.sid) : '수험번호 없음'} · ${dup ? '이미 저장된 답안지' : '이미지 저장됨'}</span>${flags.length ? `<span class="flag">${esc(flags.join(' · '))}</span>` : ''}</div><a class="btn" href="#/paper/${p.id}">확인·수정</a>`;
+  }
+  async function frame() {
+    if (stopped) return;
+    if (!busy && video.videoWidth) {
+      busy = true;
+      try {
+        const img = OMR.toGray(video, 900); img.live = true;
+        const loc = OMR.detect(img);
+        overlay.width = img.w; overlay.height = img.h;
+        const g = overlay.getContext('2d'); g.clearRect(0, 0, img.w, img.h);
+        if (loc.ok) {
+          away = 0;
+          g.fillStyle = '#22c55e'; loc.pts.forEach(([x, y]) => g.fillRect(x-6, y-6, 12, 12));
+          const sig = JSON.stringify(OMR.read(img, loc), ['marks', 'sid']);
+          const moved = prev ? Math.max(...loc.pts.slice(0, 4).map((p, i) => Math.hypot(p[0]-prev[i][0], p[1]-prev[i][1]))) : 99;
+          prev = loc.pts; stable = moved < img.w * 0.02 ? stable + 1 : 0;
+          if (sig === lastSig) msg.textContent = '저장했습니다. 다음 답안지를 대 주세요';
+          else if (stable >= 2 && Date.now() > hold) {
+            msg.textContent = '인식 중';
+            const res = analyze(video);
+            if (res.ok) { if (await accept(res)) { lastSig = sig; stable = 0; hold = Date.now() + 1500; } else hold = Date.now() + 3000; }
+          } else msg.textContent = '그대로 잠시 멈춰 주세요';
+        } else {
+          prev = null; stable = 0; if (++away > 4) lastSig = null;
+          msg.textContent = `검은 네모 표식이 모두 보이게 맞춰 주세요 (${loc.seen || 0}개 감지)`;
+        }
+      } catch (e) { console.error(e); msg.textContent = '인식 오류: ' + e.message; }
+      busy = false;
+    }
+    timer = setTimeout(frame, 180);
+  }
+  $('#shot').onclick = async () => {
+    if (!video.videoWidth) return toast('카메라가 켜져 있지 않습니다');
+    const res = analyze(video);
+    if (!res.ok) { beep(false); return toast('표식을 찾지 못했습니다. 전체가 보이게 다시 촬영해 주세요'); }
+    await accept(res);
+  };
+  $('#files').onchange = async e => {
+    const files = [...e.target.files]; let ok = 0; const bad = [];
+    for (const f of files) {
+      try {
+        const pages = f.type === 'application/pdf' || /\.pdf$/i.test(f.name) ? await pdfPages(f) : [await createImageBitmap(f, { imageOrientation: 'from-image' })];
+        for (let i = 0; i < pages.length; i++) {
+          msg.textContent = `파일 인식 중: ${f.name}`;
+          await new Promise(r => setTimeout(r, 20));
+          const res = analyze(pages[i]);
+          if (res.ok && await accept(res, true)) ok++; else bad.push(f.name + (pages.length > 1 ? ` ${i+1}쪽` : ''));
+          if (stopped) return;
+        }
+      } catch (err) { bad.push(f.name); }
+    }
+    e.target.value = '';
+    msg.textContent = `${ok}장 인식` + (bad.length ? `, 실패: ${bad.join(', ')}` : '');
+  };
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false });
+    if (stopped) return stream.getTracks().forEach(t => t.stop());
+    video.srcObject = stream; await video.play();
+    const track = stream.getVideoTracks()[0];
+    if (track.getCapabilities?.().torch) { let on = false; const b = $('#torch'); b.hidden = false; b.onclick = () => track.applyConstraints({ advanced: [{ torch: on = !on }] }); }
+    frame();
+  } catch (e) {
+    msg.textContent = '카메라를 열 수 없습니다. 카메라 권한을 허용하거나, 아래 "사진·PDF 파일로 채점"을 눌러 주세요.';
+  }
+}
+async function pdfPages(file) {
+  if (!window.pdfjsLib) await new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload = ok; s.onerror = () => no(new Error('PDF 기능은 인터넷 연결이 필요합니다')); document.head.appendChild(s);
+  });
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const doc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise, out = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const page = await doc.getPage(i), vp = page.getViewport({ scale: 2.6 });
+    const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; out.push(c);
+  }
+  return out;
+}
+
+/* ---------- 채점지 상세 ---------- */
+async function paperView(id) {
+  const p = byId('papers', id); if (!p) return go('#/quizzes');
+  const quiz = byId('quizzes', p.quizId);
+  const r = grade(quiz, p.marks);
+  const students = [...S.students].sort((a, b) => (a.classId !== quiz.classId) - (b.classId !== quiz.classId) || a.name.localeCompare(b.name, 'ko'));
+  $('#app').innerHTML = `<div class="row head"><a class="back" href="#/quiz/${quiz.id}/results">‹ 결과</a><h2 id="ttl"></h2><span class="grow"></span><a class="btn scanbtn" href="#/scan/${quiz.id}">다음 채점</a></div>
+    <div class="panel"><div class="row">
+      <label>학생 연결<select id="st"><option value="">직접 입력</option>${students.map(s => `<option value="${s.id}" ${s.id === p.studentId ? 'selected' : ''}>${esc(s.name)} (${esc(className(s.classId))}${s.sid ? ', ' + esc(s.sid) : ''})</option>`).join('')}</select></label>
+      <label>이름<input id="nm" value="${esc(p.name)}"></label><label>수험번호<input id="sid" inputmode="numeric" maxlength="6" value="${esc(p.sid)}"></label></div>
+      ${p.nameCrop ? `<img class="ncrop large" src="${p.nameCrop}" alt="답안지 이름란">` : ''}
+      <div class="row"><button id="save">이미지 저장</button><button id="share">공유</button><button id="report">성적표 인쇄</button><button id="ok">확인 완료</button><button id="rm" class="danger">삭제</button></div></div>
+    <div class="split"><div><img id="pimg" class="sheetimg" alt="채점 이미지"></div><div><p class="hint">잘못 읽힌 칸은 번호를 눌러 고치면 바로 다시 채점됩니다.</p><div id="resp" class="keys one"></div></div></div>`;
+  let url;
+  const refresh = async () => {
+    const g = grade(quiz, p.marks);
+    $('#ttl').textContent = `${p.name || '이름 미지정'} · ${g.score}/${g.total}점`;
+    $('#resp').innerHTML = quiz.key.map((it, i) => { if (!isGraded(it)) return ''; const x = g.items[i];
+      return `<div class="kr ${x.ok ? 'right' : 'wrong'}" data-i="${i}"><b>${i+1}</b>${[1,2,3,4,5].map(c => `<button class="bub ${(p.marks[i] || []).includes(c) ? 'on' : ''} ${it.ans.includes(c) ? 'ans' : ''}" data-c="${c}">${c}</button>`).join('')}<span>${x.pts}/${it.pts}</span></div>`; }).join('');
+    const blob = await paperImage(quiz, p), img = $('#pimg');
+    if (blob && img) { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); img.src = url; }
+  };
+  cleanup = () => { if (url) URL.revokeObjectURL(url); };
+  const save = async () => { await put('papers', p); await refresh(); };
+  $('#resp').onclick = e => {
+    if (!e.target.matches('.bub')) return;
+    const i = +e.target.closest('.kr').dataset.i, c = +e.target.dataset.c, m = p.marks[i] || [];
+    p.marks[i] = m.includes(c) ? m.filter(a => a !== c) : [...m, c].sort(); save();
+  };
+  $('#st').onchange = e => { const s = byId('students', e.target.value); p.studentId = s?.id || ''; if (s) { p.name = s.name; p.sid = s.sid || p.sid; $('#nm').value = p.name; $('#sid').value = p.sid; } save(); };
+  $('#nm').onchange = e => { p.name = e.target.value.trim(); save(); };
+  $('#sid').onchange = e => { p.sid = e.target.value.replace(/\D/g, ''); const s = matchStudent(quiz, p.sid); if (s) { p.studentId = s.id; p.name = s.name; $('#nm').value = s.name; $('#st').value = s.id; } save(); };
+  $('#save').onclick = async () => download(paperFile(quiz, p), await paperImage(quiz, p));
+  $('#share').onclick = async () => {
+    const file = new File([await paperImage(quiz, p)], paperFile(quiz, p), { type: 'image/jpeg' });
+    if (navigator.canShare?.({ files: [file] })) navigator.share({ files: [file], title: quiz.name }).catch(() => {});
+    else { download(file.name, file); toast('이 기기는 바로 공유를 지원하지 않아 파일로 저장했습니다'); }
+  };
+  $('#report').onclick = () => { const list = ranked(quiz); printPages([reportPage(quiz, list.find(x => x.p.id === p.id), list)]); };
+  $('#ok').onclick = async () => { p.checked = true; await put('papers', p); go(`#/quiz/${quiz.id}/results`); };
+  $('#rm').onclick = () => confirmBox('이 채점지를 삭제합니다.', async () => { await del('papers', p.id); await del('images', p.id); go(`#/quiz/${quiz.id}/results`); });
+  await refresh();
+}
+
+/* ---------- 학생 · 학급 ---------- */
+let stuClass = '';
+const nextSid = () => { const used = new Set(S.students.map(s => s.sid)); let n = 100001; while (used.has(String(n))) n++; return String(n); };
+function studentDialog(s) {
+  const o = s || { name: '', sid: nextSid(), classId: stuClass };
+  dialog(s ? '학생 수정' : '학생 추가', `<label>이름<input name="name" required value="${esc(o.name)}"></label>
+    <label>수험번호 (답안지에 칠할 번호, 6자리 이내)<input name="sid" inputmode="numeric" pattern="\\d{1,6}" value="${esc(o.sid)}"></label>
+    <label>학급<select name="cls">${classOptions(o.classId)}</select></label>`, async d => {
+    const rec = s || { id: uid() };
+    const sid = $('[name=sid]', d).value;
+    if (sid && S.students.some(x => x.sid === sid && x.id !== rec.id)) return toast('이미 쓰고 있는 수험번호입니다');
+    Object.assign(rec, { name: $('[name=name]', d).value.trim(), sid, classId: $('[name=cls]', d).value });
+    await put('students', rec); route();
+  });
+}
+function studentsView() {
+  const list = S.students.filter(s => !stuClass || s.classId === stuClass).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  $('#app').innerHTML = `<div class="row head"><h2>학생 · 학급</h2><span class="grow"></span><button id="addc">+ 학급</button><button class="primary" id="adds">+ 학생</button></div>
+    <div class="row"><select id="fc">${classOptions(stuClass).replace('학급 없음', '전체 학급')}</select>
+      ${stuClass ? `<a class="btn" href="#/gradebook/${stuClass}">반 성적부</a><button id="renc">학급 이름 변경</button><button id="delc" class="danger">학급 삭제</button>` : ''}
+      <label class="btn">CSV 가져오기<input id="imp" type="file" accept=".csv,.txt,.tsv" hidden></label><button id="exp">CSV 내보내기</button></div>
+    <p class="hint">CSV 첫 줄에 '이름', '수험번호', '학급' 열을 두면 됩니다. ZipGrade 학생 내보내기 파일도 읽습니다.</p>
+    <div class="scroll"><table><tr><th>이름</th><th>수험번호</th><th>학급</th><th>응시</th><th></th></tr>${list.map(s => `<tr><td><a href="#/student/${s.id}">${esc(s.name)}</a></td><td>${esc(s.sid)}</td><td>${esc(className(s.classId))}</td><td>${S.papers.filter(p => p.studentId === s.id).length}</td><td><button data-e="${s.id}">수정</button> <button data-d="${s.id}" class="danger">삭제</button></td></tr>`).join('')}</table></div>
+    ${list.length ? '' : '<p class="empty">등록된 학생이 없습니다.</p>'}`;
+  $('#fc').onchange = e => { stuClass = e.target.value; studentsView(); };
+  $('#adds').onclick = () => studentDialog();
+  $$('[data-e]').forEach(b => b.onclick = () => studentDialog(byId('students', b.dataset.e)));
+  $$('[data-d]').forEach(b => b.onclick = () => confirmBox(`${byId('students', b.dataset.d).name} 학생을 삭제합니다. 채점 기록의 이름은 남습니다.`, async () => { await del('students', b.dataset.d); route(); }));
+  const nameDlg = (title, v, fn) => dialog(title, `<label>학급 이름<input name="n" required value="${esc(v)}"></label>`, d => fn($('[name=n]', d).value.trim()));
+  $('#addc').onclick = () => nameDlg('학급 추가', '', async n => { const c = { id: uid(), name: n }; await put('classes', c); stuClass = c.id; route(); });
+  if (stuClass) {
+    $('#renc').onclick = () => nameDlg('학급 이름 변경', className(stuClass), async n => { await put('classes', { id: stuClass, name: n }); route(); });
+    $('#delc').onclick = () => confirmBox(`'${className(stuClass)}' 학급을 삭제합니다. 학생과 퀴즈는 '학급 없음'이 됩니다.`, async () => { await del('classes', stuClass); stuClass = ''; route(); });
+  }
+  $('#exp').onclick = () => csv('학생명단.csv', [['이름','수험번호','학급'], ...list.map(s => [s.name, s.sid, className(s.classId)])]);
+  $('#imp').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const buf = await f.arrayBuffer(); let text;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { text = new TextDecoder('euc-kr').decode(buf); }
+    const rows = parseCSV(text), h = rows[0].map(x => x.toLowerCase().replace(/\s/g, ''));
+    const col = (...names) => h.findIndex(x => names.includes(x));
+    const iN = col('이름','name','성명'), iF = col('firstname'), iL = col('lastname'), iS = col('수험번호','studentid','zipgradeid','id','번호'), iC = col('학급','class','classes','class(es)','반');
+    if (iN < 0 && iF < 0) return toast("첫 줄에 '이름' 열이 필요합니다");
+    let added = 0, noNum = 0;
+    for (const r of rows.slice(1)) {
+      const name = iN >= 0 ? r[iN] : ((r[iF] || '') + (r[iL] || '')); if (!name) continue;
+      let classId = stuClass;
+      if (iC >= 0 && r[iC]) { let c = S.classes.find(x => x.name === r[iC]); if (!c) { c = { id: uid(), name: r[iC] }; await put('classes', c); } classId = c.id; }
+      let sid = iS >= 0 ? (r[iS] || '').replace(/\D/g, '') : '';
+      if (sid.length > 6) { sid = sid.slice(-6); }
+      const old = S.students.find(x => (sid && x.sid === sid) || (x.name === name && x.classId === classId));
+      if (!sid) { sid = old?.sid || nextSid(); noNum++; }
+      await put('students', { id: old?.id || uid(), name, sid, classId }); added++;
+    }
+    route(); toast(`${added}명을 가져왔습니다` + (noNum ? ` (번호 없던 ${noNum}명은 자동 부여)` : ''));
+  };
+}
+function studentView(id) {
+  const s = byId('students', id); if (!s) return go('#/students');
+  const rows = S.papers.filter(p => p.studentId === id).map(p => ({ p, q: byId('quizzes', p.quizId) })).filter(x => x.q).sort((a, b) => a.q.date.localeCompare(b.q.date))
+    .map(x => ({ ...x, r: grade(x.q, x.p.marks) }));
+  const tags = {};
+  rows.forEach(({ p, q }) => tagStats(q, [p]).forEach(t => (tags[t.tag] ??= []).push(t.pct)));
+  $('#app').innerHTML = `<div class="row head"><a class="back" href="#/students">‹ 학생</a><h2>${esc(s.name)}</h2></div><p class="sub">${esc(className(s.classId))} · 수험번호 ${esc(s.sid)}</p>
+    ${rows.length ? `<h3>성적 추이 (득점률)</h3><div class="hist">${rows.slice(-12).map(x => `<div><i style="height:${x.r.pct}%"></i><b>${x.r.pct}</b><span>${esc(x.q.date.slice(5))}</span></div>`).join('')}</div>
+    <div class="scroll"><table><tr><th>날짜</th><th>퀴즈</th><th>점수</th><th>정답률</th></tr>${rows.map(x => `<tr class="click" data-id="${x.p.id}"><td>${x.q.date}</td><td>${esc(x.q.name)}</td><td>${x.r.score}/${x.r.total}</td><td>${x.r.pct}%</td></tr>`).join('')}</table></div>
+    ${Object.keys(tags).length ? `<h3>영역별 평균 득점률</h3><p class="chips">${Object.entries(tags).map(([t, a]) => `<em>${esc(t)} ${Math.round(a.reduce((x, y) => x+y, 0) / a.length)}%</em>`).join(' ')}</p>` : ''}`
+    : '<p class="empty">연결된 채점 기록이 없습니다.</p>'}`;
+  $$('tr.click').forEach(tr => tr.onclick = () => go('#/paper/' + tr.dataset.id));
+}
+function gradebookView(cid) {
+  const qs = S.quizzes.filter(q => q.classId === cid).sort((a, b) => a.date.localeCompare(b.date));
+  const rows = S.students.filter(s => s.classId === cid).sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(s => {
+    const sc = qs.map(q => { const p = S.papers.find(x => x.quizId === q.id && x.studentId === s.id); return p ? grade(q, p.marks).score : ''; });
+    const have = sc.filter(v => v !== '');
+    return [s.name, s.sid, ...sc, have.length ? (have.reduce((a, b) => a+b, 0) / have.length).toFixed(1) : ''];
+  });
+  const head = ['이름','수험번호', ...qs.map(q => q.name), '평균'];
+  $('#app').innerHTML = `<div class="row head"><a class="back" href="#/students">‹ 학생</a><h2>${esc(className(cid))} 성적부</h2><span class="grow"></span><button id="g">CSV</button></div>
+    <div class="scroll"><table><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+  $('#g').onclick = () => csv(`${className(cid)}_성적부.csv`, [head, ...rows]);
+}
+
+/* ---------- 답안지 ---------- */
+function sheetPages(size, list, two) {
+  const svgs = list.map(o => sheetSVG(size, o));
+  if (!two) return svgs.map(s => `<div class="pg">${s}</div>`);
+  const out = []; for (let i = 0; i < svgs.length; i += 2) out.push(`<div class="pg two"><div>${svgs[i]}</div><div>${svgs[i+1] || svgs[i]}</div></div>`);
+  return out;
+}
+function printDialog(quiz, size = quiz?.sheet || 45) {
+  dialog(`${size}문항 답안지 인쇄`, `
+    <label>학생 정보<select name="who"><option value="">빈 답안지</option>${sortedClasses().map(c => { const n = S.students.filter(s => s.classId === c.id).length; return n ? `<option value="${c.id}" ${quiz?.classId === c.id ? 'selected' : ''}>${esc(c.name)} ${n}명 이름·수험번호 미리 인쇄</option>` : ''; }).join('')}</select></label>
+    <label class="chk"><input type="checkbox" name="two">A4 가로 한 장에 2부씩 (작게)</label>`, d => {
+    const cid = $('[name=who]', d).value, two = $('[name=two]', d).checked, title = quiz?.name || '';
+    const list = cid ? S.students.filter(s => s.classId === cid).sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(s => ({ title, name: s.name, sid: s.sid, grade: className(cid) })) : [{ title }];
+    printPages(sheetPages(size, list, two), two);
+  }, '인쇄');
+}
+function sheetsView() {
+  $('#app').innerHTML = `<div class="row head"><h2>답안지</h2></div><p class="hint">5지선다, 수험번호 6자리. 인쇄 창에서 'PDF로 저장'을 고르면 파일이 됩니다. 인쇄 배율은 100%, '배경 그래픽'은 켜 주세요.</p>
+    <div class="sheets">${[45, 25].map(n => `<div><h3>${n}문항</h3><div class="preview">${sheetSVG(n)}</div><div class="row"><button class="primary" data-p="${n}">인쇄</button><button data-png="${n}">PNG 저장</button></div></div>`).join('')}</div>`;
+  $$('[data-p]').forEach(b => b.onclick = () => printDialog(null, +b.dataset.p));
+  $$('[data-png]').forEach(b => b.onclick = async () => {
+    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sheetSVG(+b.dataset.png)); await img.decode();
+    const c = document.createElement('canvas'); c.width = TPL.W; c.height = TPL.H; c.getContext('2d').drawImage(img, 0, 0);
+    c.toBlob(blob => download(`세종이도_답안지_${b.dataset.png}문항.png`, blob));
+  });
+}
+
+/* ---------- 설정 · 백업 ---------- */
+const toDataURL = blob => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
+function settingsView() {
+  $('#app').innerHTML = `<div class="row head"><h2>설정 · 백업</h2></div>
+    <div class="panel"><label class="chk"><input type="checkbox" id="auto" ${cfg.autoSave ? 'checked' : ''}>채점하면 결과 이미지를 파일(JPG)로 자동 저장</label>
+    <label class="chk"><input type="checkbox" id="snd" ${cfg.sound ? 'checked' : ''}>인식 알림음</label></div>
+    <div class="panel"><h3>백업과 옮기기</h3><p class="hint">자료는 이 기기의 브라우저에만 있습니다. 휴대폰과 PC 사이에는 백업 파일로 옮기고, 브라우저 데이터를 지우기 전에 꼭 백업하세요.</p>
+    <div class="row"><button id="bk" class="primary">전체 백업 (이미지 포함)</button><button id="bk2">퀴즈·정답만 백업</button><label class="btn">백업·정답키 가져오기<input id="rs" type="file" accept=".json" hidden></label></div></div>`;
+  $('#auto').onchange = e => { cfg.autoSave = e.target.checked; saveCfg(); };
+  $('#snd').onchange = e => { cfg.sound = e.target.checked; saveCfg(); };
+  const backup = async full => {
+    const data = { app: 'sejong-omr', v: 1, classes: S.classes, quizzes: S.quizzes };
+    if (full) { data.students = S.students; data.papers = S.papers; data.images = {}; for (const p of S.papers) { const r = await getImage(p.id); if (r) data.images[p.id] = await toDataURL(r.blob); } }
+    download(`세종이도OMR_${full ? '전체백업' : '정답키'}_${today()}.json`, new Blob([JSON.stringify(data)], { type: 'application/json' }));
+  };
+  $('#bk').onclick = () => backup(true); $('#bk2').onclick = () => backup(false);
+  $('#rs').onchange = async e => {
+    try {
+      const data = JSON.parse(await e.target.files[0].text());
+      if (data.app !== 'sejong-omr') throw new Error('형식');
+      const ids = {};
+      for (const c of data.classes || []) { const same = S.classes.find(x => x.name === c.name); if (same) ids[c.id] = same.id; else await put('classes', c); }
+      const fix = o => (ids[o.classId] ? { ...o, classId: ids[o.classId] } : o);
+      for (const q of data.quizzes || []) await put('quizzes', fix(q));
+      for (const s of data.students || []) await put('students', fix(s));
+      for (const p of data.papers || []) await put('papers', p);
+      for (const [id, url] of Object.entries(data.images || {})) await put('images', { id, blob: await (await fetch(url)).blob() });
+      toast(`퀴즈 ${data.quizzes?.length || 0}개, 채점지 ${data.papers?.length || 0}장을 가져왔습니다`);
+    } catch (err) { toast('가져올 수 없는 파일입니다'); }
+    e.target.value = '';
+  };
+}
+
+window.addEventListener('hashchange', route);
+openDB().then(() => { route(); navigator.storage?.persist?.(); if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js'); })
+  .catch(e => { $('#app').innerHTML = `<p class="empty">저장소를 열 수 없습니다. 비공개(시크릿) 창이 아닌지 확인해 주세요. (${esc(e.message)})</p>`; });
+</script>
+</body></html>
