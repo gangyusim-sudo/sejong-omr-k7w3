@@ -560,7 +560,7 @@ function go(h) { if (location.hash === h) route(); else location.hash = h; }
 async function route() {
   if (cleanup) { cleanup(); cleanup = null; }
   const [, page = '', id, tab] = location.hash.split('/');
-  const views = { '': home, add: addByLink, quizzes, quiz: quizView, scan: scanView, paper: paperView, students: studentsView, student: studentView, gradebook: gradebookView, sheets: sheetsView, settings: settingsView };
+  const views = { '': home, add: addByLink, m: addMock, quizzes, quiz: quizView, scan: scanView, paper: paperView, students: studentsView, student: studentView, gradebook: gradebookView, sheets: sheetsView, settings: settingsView };
   $('#app').innerHTML = '';
   window.scrollTo(0, 0);
   $$('nav a').forEach(a => a.classList.toggle('on', a.dataset.p === page || (page === 'quiz' && a.dataset.p === 'quizzes')));
@@ -595,6 +595,24 @@ async function addByLink(data) {
     } else toast('이미 있는 퀴즈입니다');
     location.replace('#/quiz/' + o.i + '/key');
   } catch (e) { toast('링크가 잘렸거나 올바르지 않습니다'); location.replace('#/quizzes'); }
+}
+
+/* 짧은 링크 (#/m/회차-정답45자리-3점번호): 카카오톡에서도 잘리지 않게 */
+async function addMock(data) {
+  const m = /^(\d{1,3})-([1-5]{45})-([\d.]*)$/.exec(data || '');
+  if (!m) { toast('링크가 잘렸거나 올바르지 않습니다'); return location.replace('#/quizzes'); }
+  const name = `고3 실전모의고사 ${+m[1]}회`, three = m[3].split('.').map(Number);
+  let quiz = S.quizzes.find(q => q.name === name && q.sheet === 45);
+  if (!quiz || !gradedCount(quiz)) {
+    let cls = S.classes.find(c => c.name === '고3 세종반');
+    if (!cls) { cls = { id: uid(), name: '고3 세종반' }; await put('classes', cls); }
+    const area = n => n <= 3 ? '화법' : n <= 6 ? '작문·매체' : n <= 11 ? '문법' : n <= 28 ? '독서' : '문학';
+    const key = [...m[2]].map((a, i) => ({ ...blankItem(), ans: [+a], pts: three.includes(i+1) ? 3 : 2, tags: area(i+1) }));
+    quiz = { id: quiz?.id || 'mock3-' + +m[1], name, classId: cls.id, date: today(), sheet: 45, key };
+    await put('quizzes', quiz);
+    toast('퀴즈를 추가했습니다. 채점을 누르면 됩니다');
+  } else toast('이미 있는 퀴즈입니다. 채점을 누르면 됩니다');
+  location.replace('#/quiz/' + quiz.id + '/key');
 }
 
 /* ---------- 퀴즈 목록 ---------- */
@@ -1159,6 +1177,8 @@ function settingsView() {
   };
 }
 
+/* 카카오톡 안의 브라우저는 카메라와 저장이 제한될 수 있어 기본 브라우저로 넘긴다 */
+if (/KAKAOTALK/i.test(navigator.userAgent)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
 window.addEventListener('hashchange', route);
 openDB().then(() => { route(); navigator.storage?.persist?.(); if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js'); })
   .catch(e => { $('#app').innerHTML = `<p class="empty">저장소를 열 수 없습니다. 비공개(시크릿) 창이 아닌지 확인해 주세요. (${esc(e.message)})</p>`; });
