@@ -116,6 +116,12 @@ label.mini{width:58px}label.mini input{width:58px}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 [hidden]{display:none!important}
+
+.bigres{position:absolute;inset:0;z-index:5;background:#fff;color:var(--ink);overflow:auto;text-align:center;padding:18px 14px 40px}
+.bigscore{font-size:88px;font-weight:800;color:var(--brand);line-height:1.1}.bigscore small{font-size:24px;color:var(--mute)}
+.bigres img{width:100%;max-width:640px;border:1px solid var(--line);margin-top:10px}
+.bigres .flag{font-size:13px}.row.center{justify-content:center}
+.cambtn{background:var(--brand)!important;color:#fff!important;border-color:var(--brand)!important;font-weight:700}
 </style>
 <style id="pagecss">@page{size:A4 portrait;margin:0}</style>
 </head><body>
@@ -314,41 +320,70 @@ const OMR = (() => {
     return vals.filter(([g, d]) => (g < th) === d).length / vals.length;
   }
 
+  /* 왼쪽/오른쪽 가장자리의 표식 3개(위, 가운데, 아래)는 크기가 비슷하고 한 줄로 등간격이다 */
+  function columns(cands) {
+    const list = cands.length > 700 ? [...cands].sort((a, b) => b.fill - a.fill).slice(0, 700) : cands, out = [];
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i], side = Math.sqrt(a.n);
+      for (let j = i + 1; j < list.length; j++) {
+        const b = list[j];
+        if (a.n > b.n * 2 || b.n > a.n * 2) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), ratio = len / ((side + Math.sqrt(b.n)) / 2);
+        if (ratio < 27 || ratio > 50) continue;
+        const mx = a.x + dx/2, my = a.y + dy/2, tol = len * 0.05;
+        let mid = null, md = tol;
+        for (const k of list) {
+          if (Math.abs(k.x - mx) > md || Math.abs(k.y - my) > md || k.n > a.n * 2 || a.n > k.n * 2) continue;
+          const dd = Math.hypot(k.x - mx, k.y - my); if (dd < md) { md = dd; mid = k; }
+        }
+        if (mid) out.push({ a, b, dx, dy, len, err: md / len });
+      }
+    }
+    return out.sort((p, q) => p.err - q.err).slice(0, 60);
+  }
+  function quads(cands) {
+    const cols = columns(cands), out = [];
+    for (let i = 0; i < cols.length; i++) for (let j = 0; j < cols.length; j++) {
+      if (i === j) continue;
+      const L = cols[i], R = cols[j];
+      if (L.len > R.len * 1.25 || R.len > L.len * 1.25) continue;
+      /* L의 두 끝을 위->아래로, R도 같은 방향으로 맞춘다 */
+      for (const flip of [false, true]) {
+        const tl = flip ? L.b : L.a, bl = flip ? L.a : L.b;
+        const down = [bl.x - tl.x, bl.y - tl.y];
+        const same = (R.dx * down[0] + R.dy * down[1]) > 0;
+        const tr = same ? R.a : R.b, br = same ? R.b : R.a;
+        const across = [tr.x - tl.x, tr.y - tl.y], w = Math.hypot(across[0], across[1]);
+        if (w < L.len * 0.52 || w > L.len * 1.0) continue;
+        if (across[0] * down[1] - across[1] * down[0] <= 0) continue;
+        if (Math.abs(across[0] * down[0] + across[1] * down[1]) > w * L.len * 0.35) continue;
+        out.push([tl, tr, br, bl]);
+      }
+    }
+    return out;
+  }
+
   function locate(img, cands) {
     if (cands.length < 8) return { seen: cands.length };
-    const diag = Math.hypot(img.w, img.h);
-    const ext = [p => -p.x - p.y, p => p.x - p.y, p => p.x + p.y, p => p.y - p.x]
-      .map(f => [...cands].sort((a, b) => f(b) - f(a)).slice(0, 5));
     let best = null;
-    for (const a of ext[0]) for (const b of ext[1]) for (const c of ext[2]) for (const d of ext[3]) {
-      const quad = [a, b, c, d];
-      if (new Set(quad).size < 4) continue;
-      const areas = quad.map(p => p.n); if (Math.max(...areas) > Math.min(...areas) * 3.5) continue;
-      let convex = true;
-      for (let i = 0; i < 4; i++) {
-        const p = quad[i], q = quad[(i+1)%4], r = quad[(i+2)%4];
-        if ((q.x-p.x)*(r.y-q.y) - (q.y-p.y)*(r.x-q.x) <= 0) { convex = false; break; }
+    for (const quad of quads(cands)) {
+      const pts = quad.map(p => [p.x, p.y]);
+      const m = homography(CORNERS, pts); if (!m) continue;
+      const tl = project(m, 430, 513), tr = project(m, 1425, 513);
+      const tol = Math.hypot(tr[0]-tl[0], tr[1]-tl[1]) * 0.035;
+      const found = [];
+      for (const t of OTHERS) {
+        const [u, v] = project(m, t[0], t[1]);
+        let hit = null, hd = tol;
+        for (const k of cands) { const dd = Math.hypot(k.x-u, k.y-v); if (dd < hd) { hd = dd; hit = k; } }
+        if (hit) found.push([t, [hit.x, hit.y]]);
       }
-      if (!convex || Math.hypot(a.x-c.x, a.y-c.y) < diag * 0.2) continue;
-      for (let rot = 0; rot < 4; rot++) {
-        const pts = CORNERS.map((_, i) => [quad[(i+rot)%4].x, quad[(i+rot)%4].y]);
-        const m = homography(CORNERS, pts); if (!m) continue;
-        const tl = project(m, 430, 513), tr = project(m, 1425, 513);
-        const tol = Math.hypot(tr[0]-tl[0], tr[1]-tl[1]) * 0.035;
-        const found = [];
-        for (const t of OTHERS) {
-          const [u, v] = project(m, t[0], t[1]);
-          let hit = null, hd = tol;
-          for (const k of cands) { const dd = Math.hypot(k.x-u, k.y-v); if (dd < hd) { hd = dd; hit = k; } }
-          if (hit) found.push([t, [hit.x, hit.y]]);
-        }
-        if (found.length < 6) continue;
-        for (const size of [45, 25]) {
-          const bs = barScore(img, m, size);
-          if (bs < 0.82) continue;
-          const score = found.length * 10 + bs * 20 + Math.hypot(a.x-c.x, a.y-c.y) / diag;
-          if (!best || score > best.score) best = { score, size, bs, pairs: [...CORNERS.map((t, i) => [t, pts[i]]), ...found] };
-        }
+      if (found.length < 6) continue;
+      for (const size of [45, 25]) {
+        const bs = barScore(img, m, size);
+        if (bs < 0.82) continue;
+        const score = found.length * 10 + bs * 20;
+        if (!best || score > best.score) best = { score, size, bs, pairs: [...CORNERS.map((t, i) => [t, pts[i]]), ...found] };
       }
     }
     if (!best) return { seen: cands.length };
@@ -363,11 +398,10 @@ const OMR = (() => {
 
   function detect(img) {
     let last = { seen: 0 };
-    for (const ratio of [0.72, 0.6, 0.84]) {
+    for (const ratio of img.live ? [img.ratio || 0.72] : [0.72, 0.6, 0.84]) {
       const r = locate(img, squares(img, ratio));
       if (r.ok) return r;
       if (r.seen > last.seen) last = r;
-      if (img.live) break;
     }
     return last;
   }
@@ -885,11 +919,12 @@ async function scanView(id, mode) {
   if (!keyMode && !gradedCount(quiz)) { toast('먼저 정답을 입력해 주세요'); return go(`#/quiz/${id}/key`); }
   $('#app').innerHTML = `<div class="scanner">
     <div class="scanbar"><a href="#/quiz/${id}/${keyMode ? 'key' : 'results'}">‹ 닫기</a><b>${keyMode ? '정답지 스캔' : esc(quiz.name)}</b><span id="count"></span></div>
-    <div class="view"><video id="video" playsinline muted></video><canvas id="overlay"></canvas><div id="msg">카메라를 준비하는 중입니다</div></div>
+    <div class="view"><video id="video" playsinline muted autoplay></video><canvas id="overlay"></canvas><div id="msg">카메라를 준비하는 중입니다</div></div>
     <div id="result" class="result" hidden></div>
-    <div class="scanfoot"><label class="btn">사진·PDF 파일로 채점<input id="files" type="file" accept="image/*,application/pdf" multiple hidden></label><button id="shot">지금 촬영</button><button id="torch" hidden>손전등</button></div></div>`;
+    <div id="big" class="bigres" hidden></div>
+    <div class="scanfoot"><label class="btn cambtn">휴대폰 카메라로 찍어 채점<input id="cam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn">사진·PDF 파일로 채점<input id="files" type="file" accept="image/*,application/pdf" multiple hidden></label><button id="shot">지금 촬영</button><button id="torch" hidden>손전등</button></div></div>`;
   const video = $('#video'), overlay = $('#overlay'), msg = $('#msg');
-  let stream = null, timer = null, stopped = false, prev = null, stable = 0, lastSig = null, away = 0, busy = false, hold = 0;
+  let stream = null, timer = null, stopped = false, lastRead = null, lastSig = null, away = 0, busy = false, hold = 0, tick = 0, paused = false, batch = false;
   const count = () => { if (!keyMode) $('#count').textContent = `${papersOf(id).length}장`; }; count();
   cleanup = () => { stopped = true; clearTimeout(timer); stream?.getTracks().forEach(t => t.stop()); };
 
@@ -904,6 +939,7 @@ async function scanView(id, mode) {
     }
     const { paper, dup } = await savePaper(quiz, res);
     beep(!dup); count(); showResult(paper, dup);
+    if (!batch) await showBig(paper, dup);
     return true;
   }
   function showResult(p, dup) {
@@ -911,35 +947,50 @@ async function scanView(id, mode) {
     box.hidden = false;
     box.innerHTML = `<div class="score">${r.score}<small>/${r.total}</small></div><div class="who"><b>${esc(p.name) || (p.nameCrop ? `<img class="ncrop" src="${p.nameCrop}" alt="이름란">` : '이름 미지정')}</b><span>${p.sid ? '수험번호 ' + esc(p.sid) : '수험번호 없음'} · ${dup ? '이미 저장된 답안지' : '이미지 저장됨'}</span>${flags.length ? `<span class="flag">${esc(flags.join(' · '))}</span>` : ''}</div><a class="btn" href="#/paper/${p.id}">확인·수정</a>`;
   }
+  async function showBig(p, dup) {
+    paused = true;
+    const r = grade(quiz, p.marks), box = $('#big'), flags = flagsOf(quiz, p);
+    const wrong = quiz.key.map((it, i) => r.items[i] && !r.items[i].ok ? `<em class="warn">${i+1}번 ${(p.marks[i] || []).join('') || '-'} → ${it.ans.join('/')}</em>` : '').join(' ');
+    box.innerHTML = `<div class="bigscore">${r.score}<small>점 / ${r.total}점</small></div>
+      <p><b>${esc(p.name) || '이름 미지정'}</b> ${p.sid ? '· 수험번호 ' + esc(p.sid) : ''} · 맞음 ${r.correct}/${r.count}${dup ? ' · 이미 저장된 답안지' : ''}</p>
+      ${flags.length ? `<p class="flag">${esc(flags.join(' · '))}</p>` : ''}
+      <div class="row center"><button id="next" class="primary">다음 답안지 채점</button><a class="btn" href="#/paper/${p.id}">수정·저장</a><a class="btn" href="#/quiz/${id}/results">결과 목록</a></div>
+      ${wrong ? `<p class="chips">${wrong}</p>` : '<p>모두 맞았습니다</p>'}<img id="bigimg" alt="채점 이미지">`;
+    box.hidden = false; box.scrollTop = 0;
+    $('#next').onclick = () => { box.hidden = true; paused = false; lastRead = null; video.play().catch(() => {}); };
+    const blob = await paperImage(quiz, p), img = $('#bigimg');
+    if (blob && img) img.src = await toDataURL(blob);
+  }
   async function frame() {
     if (stopped) return;
-    if (!busy && video.videoWidth) {
+    if (!busy && !paused && video.videoWidth) {
       busy = true;
       try {
-        const img = OMR.toGray(video, 900); img.live = true;
+        const img = OMR.toGray(video, 1100); img.live = true; img.ratio = [0.72, 0.6, 0.84][lastRead ? 0 : tick++ % 3];
         const loc = OMR.detect(img);
         overlay.width = img.w; overlay.height = img.h;
         const g = overlay.getContext('2d'); g.clearRect(0, 0, img.w, img.h);
         if (loc.ok) {
           away = 0;
-          g.fillStyle = '#22c55e'; loc.pts.forEach(([x, y]) => g.fillRect(x-6, y-6, 12, 12));
-          const sig = JSON.stringify(OMR.read(img, loc), ['marks', 'sid']);
-          const moved = prev ? Math.max(...loc.pts.slice(0, 4).map((p, i) => Math.hypot(p[0]-prev[i][0], p[1]-prev[i][1]))) : 99;
-          prev = loc.pts; stable = moved < img.w * 0.02 ? stable + 1 : 0;
+          g.fillStyle = '#22c55e'; loc.pts.forEach(([x, y]) => g.fillRect(x-7, y-7, 14, 14));
+          const data = OMR.read(img, loc), sig = JSON.stringify([data.marks, data.sid]);
           if (sig === lastSig) msg.textContent = '저장했습니다. 다음 답안지를 대 주세요';
-          else if (stable >= 2 && Date.now() > hold) {
+          else if (sig === lastRead && Date.now() > hold) {
+            /* 연속 두 화면의 판독이 같으면 바로 확정 */
             msg.textContent = '인식 중';
-            const res = analyze(video);
-            if (res.ok) { if (await accept(res)) { lastSig = sig; stable = 0; hold = Date.now() + 1500; } else hold = Date.now() + 3000; }
-          } else msg.textContent = '그대로 잠시 멈춰 주세요';
+            const sharp = analyze(video);
+            const same = sharp.ok && sharp.loc.size === loc.size && JSON.stringify([sharp.data.marks, sharp.data.sid]) === sig;
+            if (await accept(same ? sharp : { loc, data, full: img })) { lastSig = sig; hold = Date.now() + 800; } else hold = Date.now() + 2500;
+          } else msg.textContent = '인식 중. 잠시만 그대로';
+          lastRead = sig;
         } else {
-          prev = null; stable = 0; if (++away > 4) lastSig = null;
-          msg.textContent = `검은 네모 표식이 모두 보이게 맞춰 주세요 (${loc.seen || 0}개 감지)`;
+          lastRead = null; if (++away > 6) lastSig = null;
+          msg.textContent = '답안지 전체(검은 네모 12개)가 보이게 비춰 주세요';
         }
       } catch (e) { console.error(e); msg.textContent = '인식 오류: ' + e.message; }
       busy = false;
     }
-    timer = setTimeout(frame, 180);
+    timer = setTimeout(frame, 60);
   }
   $('#shot').onclick = async () => {
     if (!video.videoWidth) return toast('카메라가 켜져 있지 않습니다');
@@ -947,8 +998,10 @@ async function scanView(id, mode) {
     if (!res.ok) { beep(false); return toast('표식을 찾지 못했습니다. 전체가 보이게 다시 촬영해 주세요'); }
     await accept(res);
   };
-  $('#files').onchange = async e => {
+  $('#files').onchange = $('#cam').onchange = async e => {
     const files = [...e.target.files]; let ok = 0; const bad = [];
+    if (!files.length) return;
+    batch = true; $('#big').hidden = true;
     for (const f of files) {
       try {
         const pages = f.type === 'application/pdf' || /\.pdf$/i.test(f.name) ? await pdfPages(f) : [await createImageBitmap(f, { imageOrientation: 'from-image' })];
@@ -961,8 +1014,11 @@ async function scanView(id, mode) {
         }
       } catch (err) { bad.push(f.name); }
     }
-    e.target.value = '';
-    msg.textContent = `${ok}장 인식` + (bad.length ? `, 실패: ${bad.join(', ')}` : '');
+    e.target.value = ''; batch = false;
+    msg.textContent = `${ok}장 인식` + (bad.length ? `, 실패: ${bad.join(', ')}. 답안지 전체가 보이게 다시 찍어 주세요` : '');
+    if (bad.length) beep(false);
+    const last = papersOf(id).sort((a, b) => b.ts - a.ts)[0];
+    if (ok && last && !keyMode) await showBig(last, false);
   };
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false });
@@ -970,9 +1026,10 @@ async function scanView(id, mode) {
     video.srcObject = stream; await video.play();
     const track = stream.getVideoTracks()[0];
     if (track.getCapabilities?.().torch) { let on = false; const b = $('#torch'); b.hidden = false; b.onclick = () => track.applyConstraints({ advanced: [{ torch: on = !on }] }); }
+    track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
     frame();
   } catch (e) {
-    msg.textContent = '카메라를 열 수 없습니다. 카메라 권한을 허용하거나, 아래 "사진·PDF 파일로 채점"을 눌러 주세요.';
+    msg.textContent = '실시간 카메라를 열 수 없습니다. 아래 "휴대폰 카메라로 찍어 채점"을 누르면 찍는 즉시 결과가 나옵니다.';
   }
 }
 async function pdfPages(file) {
