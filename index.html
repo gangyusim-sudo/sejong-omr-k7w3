@@ -462,36 +462,40 @@ const OMR = (() => {
     return last;
   }
 
-  /* 동그라미 하나에서 진한 픽셀 비율 */
-  function fillOf(img, map, x, y) {
-    const R = TPL.R, around = [], inner = [];
+  /* 동그라미 안이 주변 종이보다 얼마나 어두운지(평균). 연필처럼 옅은 표기도 잡힌다 */
+  function darkOf(img, map, x, y) {
+    const around = [];
     for (let dy = -30; dy <= 30; dy += 6) for (let dx = -23; dx <= 23; dx += 4.6) { const [u, v] = map(x+dx, y+dy); around.push(sample(img, u, v)); }
     around.sort((a, b) => a - b);
-    const paper = around[Math.floor(around.length * 0.88)];
-    const rr = R * 0.74;
-    for (let dy = -rr; dy <= rr; dy += rr/5) for (let dx = -rr; dx <= rr; dx += rr/5) {
+    const paper = Math.max(1, around[Math.floor(around.length * 0.88)]);
+    const rr = TPL.R * 0.74;
+    let sum = 0, n = 0;
+    for (let dy = -rr; dy <= rr; dy += rr/6) for (let dx = -rr; dx <= rr; dx += rr/6) {
       if (dx*dx + dy*dy > rr*rr) continue;
-      const [u, v] = map(x+dx, y+dy); inner.push(sample(img, u, v));
+      const [u, v] = map(x+dx, y+dy); sum += Math.max(0, (paper - sample(img, u, v)) / paper); n++;
     }
-    return inner.filter(v => v < paper * 0.66).length / inner.length;
+    return sum / n;
   }
-  function pick(fills, base) {
-    const s = fills.map(f => f - base), max = Math.max(...s);
-    const marks = []; s.forEach((v, i) => { if (v > 0.3 && v >= max * 0.55) marks.push(i); });
-    return { marks, faint: s.some((v, i) => v > 0.14 && !marks.includes(i)) };
+  /* 한 줄의 칸들을 그 줄의 빈 칸과 비교한다 */
+  function pick(vals, base, th) {
+    const s = vals.map(v => v - base), max = Math.max(...s);
+    const marks = []; s.forEach((v, i) => { if (v > th && v >= max * 0.5) marks.push(i); });
+    return { marks, faint: s.some((v, i) => v > 0.05 && !marks.includes(i)) };
   }
   function read(img, loc) {
     const { map, size } = loc;
-    const q = TPL.q.slice(0, size).map(it => it.x.map(x => fillOf(img, map, x, it.y)));
-    const id = TPL.idX.map(x => TPL.idY.map(y => fillOf(img, map, x, y)));
-    const flat = q.flat().sort((a, b) => a - b), base = flat[Math.floor(flat.length * 0.3)];
+    const q = TPL.q.slice(0, size).map(it => it.x.map(x => darkOf(img, map, x, it.y)));
+    const id = TPL.idX.map(x => TPL.idY.map(y => darkOf(img, map, x, y)));
+    const low = q.map(f => [...f].sort((a, b) => a - b)[1]);
+    /* 이 답안지의 보통 표기 진하기에 맞춰 기준을 잡는다 */
+    const tops = q.map((f, i) => Math.max(...f) - low[i]).sort((a, b) => a - b);
+    const th = Math.max(0.075, Math.min(0.14, tops[Math.floor(tops.length * 0.75)] * 0.35));
     const marks = [], faint = [];
-    q.forEach((f, i) => { const p = pick(f, base); marks.push(p.marks.map(c => c+1)); if (p.faint) faint.push(i+1); });
+    q.forEach((f, i) => { const p = pick(f, low[i], th); marks.push(p.marks.map(c => c+1)); if (p.faint) faint.push(i+1); });
     while (marks.length < 45) marks.push([]);
     let sid = '';
     for (const col of id) {
-      const med = [...col].sort((a, b) => a - b)[4];
-      const p = pick(col, med);
+      const p = pick(col, [...col].sort((a, b) => a - b)[4], th);
       sid += p.marks.length === 1 ? p.marks[0] : p.marks.length ? '?' : '_';
     }
     return { marks, faint, sid: /^_+$/.test(sid) ? '' : sid.replace(/_/g, '') };
