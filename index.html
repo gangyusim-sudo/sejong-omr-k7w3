@@ -3610,7 +3610,7 @@ async function scanView(id, mode) {
     <div class="view"><video id="video" playsinline muted autoplay></video><canvas id="overlay"></canvas><div id="msg">카메라를 준비하는 중입니다</div></div>
     <div id="result" class="result" hidden></div>
     <div id="big" class="bigres" hidden></div>
-    <div class="scanfoot"><label class="btn cambtn">휴대폰 카메라로 찍어 채점<input id="cam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn">사진·PDF 파일로 채점<input id="files" type="file" accept="image/*,application/pdf" multiple hidden></label><button id="shot">지금 촬영</button><button id="torch" hidden>손전등</button></div></div>`;
+    <div class="scanfoot"><label class="btn cambtn">휴대폰 카메라로 찍어 채점<input id="cam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn">사진·PDF 파일로 채점<input id="files" type="file" accept="image/*,application/pdf" multiple hidden></label><button id="retry" hidden>카메라 다시 켜기</button><button id="shot">지금 촬영</button><button id="torch" hidden>손전등</button></div></div>`;
   const video = $('#video'), overlay = $('#overlay'), msg = $('#msg');
   let stream = null, timer = null, stopped = false, lastRead = null, lastSig = null, away = 0, busy = false, hold = 0, tick = 0, paused = false, batch = false;
   const count = () => { if (!keyMode) $('#count').textContent = `${papersOf(id).length}장`; }; count();
@@ -3708,17 +3708,36 @@ async function scanView(id, mode) {
     const last = papersOf(id).sort((a, b) => b.ts - a.ts)[0];
     if (ok && last && !keyMode) await showBig(last, false);
   };
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false });
-    if (stopped) return stream.getTracks().forEach(t => t.stop());
-    video.srcObject = stream; await video.play();
-    const track = stream.getVideoTracks()[0];
-    if (track.getCapabilities?.().torch) { let on = false; const b = $('#torch'); b.hidden = false; b.onclick = () => track.applyConstraints({ advanced: [{ torch: on = !on }] }); }
-    track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
-    frame();
-  } catch (e) {
-    msg.textContent = '실시간 카메라를 열 수 없습니다. 아래 "휴대폰 카메라로 찍어 채점"을 누르면 찍는 즉시 결과가 나옵니다.';
+  /* 실시간 카메라 켜기. 권한 창에 답하기 전에는 요청이 끝나지 않으므로 무엇을 해야 하는지 알려 준다 */
+  let camTry = 0;
+  const other = ' 빨간 버튼이나 "사진·PDF 파일로 채점"으로도 채점할 수 있습니다.';
+  const camHelp = text => { msg.textContent = text; $('#retry').hidden = false; };
+  async function startCam() {
+    const my = ++camTry, stale = () => stopped || my !== camTry;
+    $('#retry').hidden = true; msg.textContent = '카메라를 준비하는 중입니다';
+    const wait = setTimeout(() => { if (!stale()) camHelp('카메라 권한 창에서 "허용"을 눌러 주세요. 창이 안 보이면 주소창의 카메라(자물쇠) 모양을 눌러 허용한 뒤 "카메라 다시 켜기"를 누르세요.'); }, 2500);
+    try {
+      const got = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false })
+        .catch(e => { if (e.name !== 'OverconstrainedError') throw e; return navigator.mediaDevices.getUserMedia({ video: true }); });
+      clearTimeout(wait);
+      if (stale()) return got.getTracks().forEach(t => t.stop());
+      stream?.getTracks().forEach(t => t.stop()); stream = got;
+      $('#retry').hidden = true; msg.textContent = '카메라 화면을 여는 중입니다';
+      setTimeout(() => { if (!stale() && !video.videoWidth) camHelp('카메라 화면이 들어오지 않습니다. 카메라를 쓰는 다른 프로그램을 닫고 "카메라 다시 켜기"를 누르세요.' + other); }, 5000);
+      video.srcObject = stream; await video.play();
+      const track = stream.getVideoTracks()[0];
+      if (track.getCapabilities?.().torch) { let on = false; const b = $('#torch'); b.hidden = false; b.onclick = () => track.applyConstraints({ advanced: [{ torch: on = !on }] }); }
+      track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+      clearTimeout(timer); frame();
+    } catch (e) {
+      clearTimeout(wait);
+      if (stale()) return;
+      const why = { NotAllowedError: '카메라가 차단되어 있습니다. 주소창의 카메라(자물쇠) 모양을 눌러 "허용"으로 바꿔 주세요.', NotFoundError: '카메라를 찾을 수 없습니다. 웹캠 연결을 확인해 주세요.', NotReadableError: '다른 프로그램이 카메라를 쓰고 있습니다. 그 프로그램을 닫아 주세요.' }[e.name] || '실시간 카메라를 열 수 없습니다.';
+      camHelp(why + other);
+    }
   }
+  $('#retry').onclick = startCam;
+  startCam();
 }
 async function pdfPages(file) {
   if (!window.pdfjsLib) await new Promise((ok, no) => {
